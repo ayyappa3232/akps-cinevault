@@ -2,16 +2,19 @@
  * service-worker.js — offline support.
  *
  * Strategy: NETWORK FIRST, cache as fallback. You always get your latest edits to
- * movies.js while online, and the app still opens offline.
+ * data/*.json while online, and the app still opens offline.
  *
  * IMPORTANT: bump CACHE_VERSION on every deploy so old caches are deleted.
  */
-const CACHE_VERSION = "cinevault-v4";
+const CACHE_VERSION = "cinevault-v5";
 const APP_SHELL = [
   "./",
   "index.html",
   "styles.css",
-  "movies.js",
+  "catalogue.js",
+  "zip.js",
+  "data/config.json",
+  "data/index.json",
   "app.js",
   "ui-select.js",
   "storage.js",

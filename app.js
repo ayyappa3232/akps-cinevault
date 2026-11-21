@@ -11,7 +11,7 @@
  *   7. Boot .............. loads storage + catalogue, renders the first route
  *
  * DATA FLOW
- *   movies.js → window.MOVIES → normalizeMovie() → `movies`
+ *   data/*.json → Catalogue.load() (catalogue.js) → normalizeMovie() → `movies`
  *   storage.js (IndexedDB) → `userData`
  *   renderRoute() reads location.hash → calls views[route]() → writes the HTML into <main>.
  *
@@ -20,7 +20,7 @@
  *   • Every dynamic value that goes into HTML passes through escapeHtml() (prevents XSS).
  *   • Buttons carry data-* attributes (data-open, data-tg, data-act, …); the click handler
  *     near the bottom of this file decides what each one does.
- *   • Other files: movies.js (data), storage.js, recommendations.js, tmdb.js, ui-select.js.
+ *   • Other files: catalogue.js (loads data/*.json), zip.js, storage.js, recommendations.js, tmdb.js, ui-select.js.
  */
 /**
  * Shorthand for querySelector (qs) and querySelectorAll (qsAll, returns a real array).
@@ -42,6 +42,8 @@ const NAV_ITEMS = [
   ["home", "Home"],
   ["all", "All Movies"],
   ["discover", "Discover"],
+  ["streaming", "Streaming Now"],
+  ["upcoming", "Upcoming"],
   ["trending", "Trending"],
   ["must", "Must Watch"],
   ["gems", "Hidden Gems"],
@@ -59,38 +61,26 @@ const NAV_ITEMS = [
  * Simple text icon per route (shown in sidebar and mobile tab bar).
  */
 const NAV_ICONS = {
-  // #/home: carousel, today's pick, genre chips, rails
   home: "⌂",
-  // #/all: filter panel + results
   all: "▦",
   discover: "✦",
-  // #/trending
+  streaming: "◉",
+  upcoming: "◔",
   trending: "↗",
-  // #/must
   must: "★",
-  // #/gems
   gems: "◆",
-  // #/ott: platform tiles, then movies on the chosen platform
   ott: "▶",
-  // #/collections: grouped by movie.collections
   collections: "❏",
-  // #/watchlist
   watchlist: "＋",
-  // #/watched
   watched: "✓",
-  // #/favourites
   favourites: "♥",
-  // #/recent
   recent: "◷",
-  // #/stats: counts, average rating, hours, bar charts
   stats: "▮",
-  // #/settings: backup, preferences, TMDB key, danger zone
   settings: "⚙",
-  // #/manage: add/edit/delete, export, validate
   manage: "✎",
 };
 /**
- * The 7 allowed values for movie.category (validated; see movies.js).
+ * The 7 allowed values for movie.category (validated by validateCatalogue and tools/check.js).
  */
 const CATEGORIES = [
   "Indian",
@@ -101,13 +91,35 @@ const CATEGORIES = [
   "Documentaries",
   "Animation",
 ];
+
+/** UI labels for the JSON catalogue fields (the allowed values live in catalogue.js). */
+const ERA_LABELS = {
+  classic: "Classic",
+  "modern-classic": "Modern classic",
+  recent: "Recent",
+  current: "Current",
+  upcoming: "Upcoming",
+};
+const STATUS_LABELS = {
+  released: "Released",
+  scheduled: "Scheduled",
+  "post-production": "Post-production",
+  "in-production": "In production",
+  announced: "Announced",
+};
+/** Parent-guide levels: label + badge colour (ok = green, warn = amber, no = red). */
+const CHILD_LEVEL_INFO = {
+  safe: { label: "Child-friendly", tone: "ok" },
+  "with-parental-guidance": { label: "Parental guidance", tone: "warn" },
+  "not-recommended": { label: "Not for children", tone: "no" },
+};
 /**
  * Runtime state.
- *  movies ............ the active catalogue (movies.js, or your browser edits from Manage Movies)
+ *  movies ............ the active catalogue (from data/*.json, or your browser edits from Manage Movies)
  *  userData .......... watchlist / watched / favs (arrays of ids), reviews {id: {rating, review}}, history
  *  savedExternalMovies  TMDB movies you saved to a list (kept so they still show after reload)
  *  discoverCache ..... TMDB results from the current Discover session
- *  usingBrowserEdits . true when Manage Movies edits override movies.js
+ *  usingBrowserEdits . true when Manage Movies edits override the data files
  *  catalogueIssues ... validation messages shown in the yellow banner
  */
 let savedExternalMovies = {},
@@ -132,8 +144,13 @@ const DEFAULT_FILTERS = {
   imdb: "",
   prate: "",
   flag: "",
+  section: "", // past | streaming | upcoming
+  era: "", // classic | modern-classic | recent | current | upcoming
+  kids: "", // safe | with-parental-guidance | not-recommended
   sort: "added",
 };
+/** Set when data/*.json could not be loaded (e.g. index.html opened from disk). */
+let catalogueLoadError = null;
 let filters = { ...DEFAULT_FILTERS };
 /**
  * Small pop-up message at the bottom of the screen.
@@ -170,6 +187,16 @@ const normalizeMovie = (movie) =>
     trending: false,
     featured: false,
     availability: "unverified",
+    // JSON catalogue fields (see catalogue.js and data/_template.json)
+    section: "past", // set by the folder the file lives in
+    status: "released",
+    releaseDate: "",
+    era: "",
+    sourceFile: "",
+    parentGuide: null, // { children, age, reason, concerns[] }
+    learning: [],
+    watchFor: [],
+    historicalImportance: "",
     category: "International",
     genres: [],
     ott: [],
@@ -241,6 +268,7 @@ function movieCardHtml(movie) {
   const fromTmdb = movie.source === "tmdb";
   const rating = movie.imdb || movie.tmdb; // curated movies show IMDb, TMDB movies show TMDB's score
 
+  const soon = movie.section === "upcoming" ? ' <span class="src up">Upcoming</span>' : "";
   const ratingPill = rating
     ? `<span class="pill">★ ${(+rating).toFixed(1)}${fromTmdb ? " · TMDB" : ""}</span>`
     : "";
@@ -260,7 +288,7 @@ function movieCardHtml(movie) {
               aria-label="Toggle watchlist" title="Watchlist">${inWatchlist ? "✓" : "＋"}</button>
       <div class="t">
         <b>${title}</b>
-        <small>${movie.year || ""} · ${escapeHtml(movie.lang)}${sourceTag}</small>
+        <small>${movie.year || ""} · ${escapeHtml(movie.lang)}${sourceTag}${soon}</small>
       </div>
     </article>`;
 }
@@ -284,7 +312,7 @@ function bannerHtml() {
   return (
     (usingBrowserEdits
       ? `<div class="note">
-<b>Browser edits active.</b> You are seeing changes saved in Manage Movies, not movies.js. <button class="btn" data-act="resetcat">Use movies.js</button>
+<b>Browser edits active.</b> You are seeing changes saved in Manage Movies, not the data files. <button class="btn" data-act="resetcat">Use data files</button>
 </div>`
       : "") +
     (catalogueIssues.length
@@ -329,13 +357,17 @@ function applyFilters(list) {
       (!f.year || movie.year >= +f.year) &&
       (!f.imdb || (movie.imdb || 0) >= +f.imdb) &&
       (!f.prate || (userData.reviews[movie.id]?.rating || 0) >= +f.prate) &&
-      (!f.flag || movie[f.flag]),
+      (!f.flag || movie[f.flag]) &&
+      (!f.section || movie.section === f.section) &&
+      (!f.era || movie.era === f.era) &&
+      (!f.kids || movie.parentGuide?.children === f.kids),
   );
   const s = {
     added: (a, b) => (b.added || "").localeCompare(a.added || ""),
     imdb: (a, b) => (b.imdb || 0) - (a.imdb || 0),
     year: (a, b) => b.year - a.year,
     old: (a, b) => a.year - b.year,
+    soon: (a, b) => (a.releaseDate || "9999").localeCompare(b.releaseDate || "9999"),
     title: (a, b) => a.title.localeCompare(b.title),
     mine: (a, b) => (userData.reviews[b.id]?.rating || 0) - (userData.reviews[a.id]?.rating || 0),
   };
@@ -367,11 +399,22 @@ function filterBarHtml() {
       ["must", "Must watch"],
       ["gem", "Hidden gems"],
     ],
-  )}${ch("sort", "Sort by", [
+  )}${ch("section", "Section", [
+    ["", "Everything"],
+    ["streaming", "Streaming now"],
+    ["past", "Past"],
+    ["upcoming", "Upcoming"],
+  ])}${ch("era", "Era", [["", "Any era"], ...Object.entries(ERA_LABELS)])}${ch("kids", "Child suitability", [
+    ["", "Any"],
+    ["safe", "Child-friendly"],
+    ["with-parental-guidance", "Parental guidance"],
+    ["not-recommended", "Not for children"],
+  ])}${ch("sort", "Sort by", [
     ["added", "Newest added"],
     ["imdb", "IMDb rating"],
     ["year", "Year, newest"],
     ["old", "Year, oldest"],
+    ["soon", "Release date, soonest"],
     ["title", "Title A–Z"],
     ["mine", "My rating"],
   ])}</div>
@@ -383,8 +426,10 @@ function filterBarHtml() {
  * To add a page: add an entry here and a line in NAV_ITEMS (and NAV_ICONS).
  */
 const views = {
+  // #/home: carousel, today's pick, genre chips, rails
   home() {
-    if (!movies.length) return `<div class="empty">Your catalogue is empty. Add movies in movies.js.</div>`;
+    if (!movies.length)
+      return `<div class="empty">Your catalogue is empty. Add movies under data/movies/.</div>`;
     const f = movies.filter((movie) => movie.featured),
       sl = (f.length ? f : [...movies].sort((a, b) => (b.imdb || 0) - (a.imdb || 0))).slice(0, 6),
       d = Reco.daily(movies),
@@ -424,6 +469,14 @@ const views = {
 </p>
 <div class="chips" aria-label="Browse by genre">${g.map((x) => `<button class="chip" data-genre="${escapeHtml(x)}">${escapeHtml(x)}</button>`).join("")}</div>
   ${railHtml("Picked for you", Reco.forYou(movies, userData, 10), "")}${railHtml(
+    "Streaming now",
+    movies.filter((movie) => movie.section === "streaming"),
+    "streaming",
+  )}${railHtml(
+    "Coming soon",
+    movies.filter((movie) => movie.section === "upcoming"),
+    "upcoming",
+  )}${railHtml(
     "Must watch",
     movies.filter((movie) => movie.must),
     "must",
@@ -437,25 +490,51 @@ const views = {
     "trending",
   )}`;
   },
+  // #/all: filter panel + results
   all() {
     return `<h1>All Movies</h1>${filterBarHtml()}<div id="res">
 </div>`;
   },
+  // #/trending
   trending: () =>
     `<h1>Trending</h1>${gridHtml(
       movies.filter((movie) => movie.trending),
-      "No trending titles. Set trending:true in movies.js.",
+      "No trending titles. Set trending to true on a movie in data/movies/.",
     )}`,
+  // #/must
   must: () =>
     `<h1>Must Watch</h1>${gridHtml(
       movies.filter((movie) => movie.must),
-      "No must-watch titles. Set must:true in movies.js.",
+      "No must-watch titles. Set must to true on a movie in data/movies/.",
     )}`,
+  // #/gems
   gems: () =>
     `<h1>Hidden Gems</h1>${gridHtml(
       movies.filter((movie) => movie.gem),
-      "No hidden gems yet. Set gem:true in movies.js.",
+      "No hidden gems yet. Set gem to true on a movie in data/movies/.",
     )}`,
+  // #/ott: platform tiles, then movies on the chosen platform
+  // #/streaming: movies in data/movies/streaming/
+  streaming: () =>
+    `<h1>Streaming Now</h1><p class="mut">Movies currently available on an Indian OTT platform (files in data/movies/streaming/).</p>${gridHtml(
+      movies.filter((movie) => movie.section === "streaming"),
+      "Nothing here yet. Move a movie into a file under data/movies/streaming/ and give it an OTT entry.",
+    )}`,
+  // #/upcoming: movies in data/movies/upcoming/, grouped by release status, soonest first
+  upcoming() {
+    const byDate = (a, b) =>
+      (a.releaseDate || "9999").localeCompare(b.releaseDate || "9999") || a.title.localeCompare(b.title);
+    const upcoming = movies.filter((movie) => movie.section === "upcoming");
+    const groups = Catalogue.STATUSES.filter((status) => status !== "released")
+      .map((status) => ({ status, list: upcoming.filter((movie) => movie.status === status).sort(byDate) }))
+      .filter((group) => group.list.length)
+      .map((group) => `<div class="sec"><h2>${STATUS_LABELS[group.status]}</h2></div>${gridHtml(group.list)}`)
+      .join("");
+    return `<h1>Upcoming</h1><p class="mut">Announced and scheduled releases (files in data/movies/upcoming/).</p>${
+      groups ||
+      '<div class="empty">No upcoming movies yet. Add one to a file under data/movies/upcoming/.</div>'
+    }`;
+  },
   ott() {
     const p = Object.keys(PLATFORMS),
       cnt = (x) => movies.filter((movie) => movie.ott.some((o) => o.p === x)).length;
@@ -480,6 +559,7 @@ const views = {
         : '<div class="empty" style="margin-top:28px">Choose a platform above.</div>'
     }`;
   },
+  // #/collections: grouped by movie.collections
   collections() {
     return (
       `<h1>Collections</h1>` +
@@ -493,13 +573,18 @@ const views = {
         .join("") || '<div class="empty">No collections. Add collections:["Name"] to movies.</div>')
     );
   },
+  // #/watchlist
   watchlist: () => `<h1>Watchlist</h1>${gridHtml(userData.watchlist.map(getMovieById).filter(Boolean))}`,
+  // #/watched
   watched: () => `<h1>Watched</h1>${gridHtml(userData.watched.map(getMovieById).filter(Boolean))}`,
+  // #/favourites
   favourites: () => `<h1>Favourites</h1>${gridHtml(userData.favs.map(getMovieById).filter(Boolean))}`,
+  // #/recent
   recent:
     () => `<h1>Recently Viewed</h1>${gridHtml(userData.history.map(getMovieById).filter(Boolean), "Movies you open appear here.")}<p>
 <button class="btn" data-act="clearhist">Clear history</button>
 </p>`,
+  // #/stats: counts, average rating, hours, bar charts
   stats() {
     const w = userData.watched.map(getMovieById).filter(Boolean),
       rs = Object.values(userData.reviews)
@@ -536,6 +621,7 @@ const views = {
       cnt((movie) => movie.lang),
     )}${w.length ? "" : '<div class="empty">Mark movies as watched to see analytics.</div>'}`;
   },
+  // #/settings: backup, preferences, TMDB key, danger zone
   settings() {
     return `<h1>Settings</h1>
 <h2>Backup</h2>
@@ -593,17 +679,18 @@ const views = {
 <button class="btn" data-act="cmpclear">Clear</button>
 </p>`;
   },
+  // #/manage: add/edit/delete, export, validate
   manage() {
     return `<h1>Manage Movies</h1>
-<p>Edits are saved in this browser. Export, paste into movies.js and redeploy to publish; GitHub Pages is not updated automatically.</p>
+<p>Edits are saved in this browser. Export the data pack, unzip it into your project and redeploy to publish; GitHub Pages is not updated automatically.</p>
   <div class="toolbar">
 <button class="btn pri" data-act="newm">＋ Add movie</button>
 <div class="grp">
 <button class="btn" data-act="expjson">Export JSON</button>
-<button class="btn" data-act="expjs">Export movies.js</button>
+<button class="btn" data-act="expfiles">Export data pack (.zip)</button>
 </div>
 <button class="btn" data-act="validate">Validate</button>
-<button class="btn" data-act="resetcat">Reset to movies.js</button>
+<button class="btn" data-act="resetcat">Reset to data files</button>
 <input id="mq" type="search" placeholder="Filter ${movies.length} movies…" value="${escapeHtml(window._mq || "")}" aria-label="Filter movies">
 </div>
 <div id="vres">
@@ -685,6 +772,10 @@ views.discover = () => discoverView();
  * and runs per-page setup (carousel, dropdown upgrade, Discover loading).
  */
 function renderRoute() {
+  if (catalogueLoadError) {
+    qs("#main").innerHTML = loadErrorHtml();
+    return;
+  }
   const r = (location.hash.replace(/^#\/?/, "") || "home").split("/");
   const k = views[r[0]] ? r[0] : r[0] === "movie" ? window._last || "home" : "home";
   if (r[0] === "movie") {
@@ -730,7 +821,7 @@ function updateCompareBar() {
  * Status: verified | unverified | unavailable | live (live = from TMDB).
  */
 function ottButtonHtml(movie, option) {
-  const platform = PLATFORMS[option.p] || {}; // URL templates from movies.js
+  const platform = PLATFORMS[option.p] || {}; // URL templates from data/config.json
   const query = encodeURIComponent(`${movie.title} ${movie.year}`);
   // A movie-specific link wins; otherwise fall back to the platform's search page.
   const webUrl = option.web || (platform.web || "").replace("{q}", query);
@@ -755,6 +846,170 @@ function youtubeId(input) {
   if (fromUrl) return fromUrl[1];
   return /^[\w-]{11}$/.test(input || "") ? input : ""; // already a bare 11-character id
 }
+/**
+ * Badges for era, release stage and release date, shown next to the year in the dialog.
+ */
+function releaseBadgesHtml(movie) {
+  const badges = [];
+  if (movie.era) badges.push(`<span class="badge">${ERA_LABELS[movie.era] || escapeHtml(movie.era)}</span>`);
+  if (movie.section === "streaming") badges.push('<span class="badge ok">Streaming now</span>');
+  if (movie.section === "upcoming") {
+    badges.push(`<span class="badge warn">${STATUS_LABELS[movie.status] || escapeHtml(movie.status)}</span>`);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(movie.releaseDate)) {
+      const date = new Date(movie.releaseDate + "T00:00:00Z").toLocaleDateString("en-IN", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC",
+      });
+      badges.push(`<span class="badge gold">${date}</span>`);
+    }
+  }
+  return badges.join("");
+}
+
+/**
+ * Parent guide, "what you'll take away", "watch for" and "why it matters" sections.
+ * Each block is skipped when the movie has no data for it.
+ */
+function movieInsightsHtml(movie) {
+  const chips = (items) =>
+    `<ul class="chiplist">${items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`;
+  const parts = [];
+
+  const guide = movie.parentGuide;
+  if (guide) {
+    const level = CHILD_LEVEL_INFO[guide.children] || { label: guide.children, tone: "warn" };
+    parts.push(`
+      <section>
+        <h3>Parent guide</h3>
+        <div class="pg">
+          <span class="badge ${level.tone}">${escapeHtml(level.label)}${guide.age ? " · " + escapeHtml(guide.age) : ""}</span>
+          <div>
+            ${guide.reason ? `<p>${escapeHtml(guide.reason)}</p>` : ""}
+            ${guide.concerns?.length ? chips(guide.concerns) : ""}
+          </div>
+        </div>
+      </section>`);
+  }
+  if (movie.learning.length)
+    parts.push(
+      `<section><h3>What you’ll take away</h3><ul class="points">${movie.learning
+        .map((item) => `<li>${escapeHtml(item)}</li>`)
+        .join("")}</ul></section>`,
+    );
+  if (movie.watchFor.length) parts.push(`<section><h3>Watch for</h3>${chips(movie.watchFor)}</section>`);
+  if (movie.historicalImportance)
+    parts.push(
+      `<section><h3>Why it matters</h3><p class="syn">${escapeHtml(movie.historicalImportance)}</p></section>`,
+    );
+  return parts.join("");
+}
+
+/**
+ * Extra form fields for the JSON catalogue (section, status, era, parent guide, learning…).
+ * `textField` is the form's own label+input builder so styling stays consistent.
+ */
+function formExtraFieldsHtml(movie, textField) {
+  const select = (name, label, options, current) =>
+    `<label>${label}<select name="${name}">${options
+      .map(
+        ([value, text]) => `<option value="${value}"${current === value ? " selected" : ""}>${text}</option>`,
+      )
+      .join("")}</select></label>`;
+  const guide = movie.parentGuide || {};
+  const era = movie.era && movie.era !== Catalogue.eraFor(movie) ? movie.era : ""; // blank = automatic
+  return `
+    ${select(
+      "section",
+      "Section (decides the folder)",
+      [
+        ["past", "Past"],
+        ["streaming", "Streaming now"],
+        ["upcoming", "Upcoming"],
+      ],
+      movie.section,
+    )}
+    ${select(
+      "status",
+      "Release status",
+      Catalogue.STATUSES.map((value) => [value, STATUS_LABELS[value]]),
+      movie.status,
+    )}
+    ${textField("releaseDate", "Release date (for upcoming)", movie.releaseDate, "date")}
+    ${select("era", "Era", [["", "Automatic (from year)"], ...Object.entries(ERA_LABELS)], era)}
+    ${select("children", "Child suitability", [["", "Not set"], ...Object.entries(CHILD_LEVEL_INFO).map(([value, info]) => [value, info.label])], guide.children || "")}
+    ${textField("age", "Minimum age (e.g. 13+)", guide.age)}
+    ${textField("reason", "Parent guide: why", guide.reason)}
+    ${textField("concerns", "Concerns (comma separated)", (guide.concerns || []).join(", "))}
+    ${textField("learning", "What viewers learn (comma separated)", movie.learning.join(", "))}
+    ${textField("watchFor", "Watch for (comma separated)", movie.watchFor.join(", "))}
+    <label>Why it matters (historical importance)<textarea name="historicalImportance" rows="2">${escapeHtml(movie.historicalImportance)}</textarea></label>`;
+}
+
+/** Strip app-only and default values so exported JSON stays as small as a hand-written file. */
+function compactMovie(movie) {
+  const defaults = normalizeMovie({ id: movie.id });
+  const always = new Set(["id", "title", "year", "lang", "category", "genres", "synopsis"]);
+  const clean = { ...movie };
+  ["section", "sourceFile", "source", "tid", "_full", "_try"].forEach((key) => delete clean[key]);
+  Object.keys(clean).forEach((key) => {
+    if (!always.has(key) && JSON.stringify(clean[key]) === JSON.stringify(defaults[key])) delete clean[key];
+  });
+  if (clean.parentGuide) {
+    // Drop empty parts so a guide with only a level stays a one-liner.
+    clean.parentGuide = Object.fromEntries(
+      Object.entries(clean.parentGuide).filter(([, value]) => (Array.isArray(value) ? value.length : value)),
+    );
+  }
+  if (clean.era === Catalogue.eraFor(movie)) delete clean.era;
+  if (clean.status === (movie.section === "upcoming" ? "announced" : "released")) delete clean.status;
+  return clean;
+}
+
+/**
+ * "Export data pack": one zip containing data/index.json plus every movie file, laid out exactly as the
+ * project expects. Delete the old data/movies folder, unzip over the project, redeploy.
+ */
+function exportDataPack() {
+  const groups = {};
+  movies.forEach((movie) => {
+    const file = movie.sourceFile || Catalogue.fileFor(movie);
+    (groups[file] = groups[file] || []).push(compactMovie(movie));
+  });
+  const names = Object.keys(groups).sort(Catalogue.compareFiles);
+  const files = names.map((name) => ({
+    path: "data/" + name,
+    text: JSON.stringify(groups[name], null, 2) + "\n",
+  }));
+  files.push({ path: "data/index.json", text: JSON.stringify({ files: names }, null, 2) + "\n" });
+  downloadBlob("cinevault-data.zip", Zip.create(files));
+  showToast("Unzip into your project, replacing data/movies and data/index.json.");
+}
+
+function downloadBlob(name, blob) {
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+/** Shown instead of a page when data/config.json or data/index.json cannot be read. */
+function loadErrorHtml() {
+  const fromDisk = location.protocol === "file:";
+  return `<h1>Catalogue could not be loaded</h1>
+    <div class="panel">
+      <h2>${fromDisk ? "Open CineVault through a local server" : "The data files could not be read"}</h2>
+      <p>${
+        fromDisk
+          ? "Movies now live in <code>data/*.json</code>. Browsers block reading those files when <code>index.html</code> is opened straight from disk."
+          : `${escapeHtml(catalogueLoadError.message)}. Check that <code>data/config.json</code> and <code>data/index.json</code> exist (run <code>npm run build:index</code>).`
+      }</p>
+      <ol><li>Open a terminal in the project folder.</li><li>Run <code>npm start</code></li><li>Open <code>http://localhost:8000</code></li></ol>
+    </div>`;
+}
+
 /**
  * Movie details dialog. For TMDB movies it also loads cast/trailer/streaming on demand.
  */
@@ -791,7 +1046,7 @@ function openMovieDialog(id, fromHash) {
  <h1>${escapeHtml(movie.title)}</h1>${movie.original ? `<p class="orig">${escapeHtml(movie.original)}</p>` : ""}<div class="meta">
 <span class="badge gold">${movie.year}</span>
 <span class="badge">${escapeHtml(movie.category)}</span>
-<span class="badge">${escapeHtml(movie.lang)}</span>${movie.imdb ? `<span class="badge gold">IMDb ${movie.imdb}</span>` : ""}${movie.duration ? `<span class="badge">${movie.duration} min</span>` : ""}${movie.genres.map((g) => `<span class="badge">${escapeHtml(g)}</span>`).join("")}</div>
+<span class="badge">${escapeHtml(movie.lang)}</span>${movie.imdb ? `<span class="badge gold">IMDb ${movie.imdb}</span>` : ""}${movie.duration ? `<span class="badge">${movie.duration} min</span>` : ""}${releaseBadgesHtml(movie)}${movie.genres.map((g) => `<span class="badge">${escapeHtml(g)}</span>`).join("")}</div>
  <p class="syn">${escapeHtml(movie.synopsis)}</p>${
    movie.why
      ? `<p class="why">
@@ -812,7 +1067,7 @@ function openMovieDialog(id, fromHash) {
        }</dl>`
      : ""
  }
- <section>
+ ${movieInsightsHtml(movie)}<section>
 <h3>Where to watch in India</h3>
 <div class="ottl">${movie.ott.map((o) => ottButtonHtml(movie, o)).join("") || '<span class="mut">No listing yet.</span>'}</div>
 </section>
@@ -873,7 +1128,7 @@ function openMovieForm(movie) {
 <form class="f fm" id="mf" data-orig="${escapeHtml(movie.id)}">
 <h1>${movie.id ? "Edit" : "Add"} movie</h1>${T("id", "ID (unique, e.g. name-year)", movie.id)}${T("title", "Title *", movie.title)}${T("original", "Original title", movie.original)}${T("poster", "Poster URL / path *", movie.poster)}${T("backdrop", "Backdrop URL", movie.backdrop)}${T("year", "Year *", movie.year, "number")}${T("imdb", "IMDb", movie.imdb, "number")}${T("lang", "Language *", movie.lang)}<label>Category *<select name="category">${CATEGORIES.map((c) => `<option${movie.category == c ? " selected" : ""}>${c}</option>`).join("")}</select>
 </label>${T("genres", "Genres * (comma separated)", movie.genres.join(", "))}${T("duration", "Duration (min)", movie.duration, "number")}${T("country", "Country", movie.country)}${T("director", "Director", movie.director)}${T("cast", "Cast (comma separated)", movie.cast.join(", "))}<label>Synopsis *<textarea name="synopsis" rows="3">${escapeHtml(movie.synopsis)}</textarea>
-</label>${T("why", "Why to watch", movie.why)}<label>OTT (one per line: Platform | verified/unverified/unavailable | web URL | app link)<textarea name="ott" rows="3">${escapeHtml(movie.ott.map((o) => [o.p, o.s || "unverified", o.web || "", o.app || ""].join(" | ")).join("\n"))}</textarea>
+</label>${T("why", "Why to watch", movie.why)}${formExtraFieldsHtml(movie, T)}<label>OTT (one per line: Platform | verified/unverified/unavailable | web URL | app link)<textarea name="ott" rows="3">${escapeHtml(movie.ott.map((o) => [o.p, o.s || "unverified", o.web || "", o.app || ""].join(" | ")).join("\n"))}</textarea>
 </label>${T("trailer", "Trailer (YouTube URL/ID)", movie.trailer)}${T("collections", "Collections (comma separated)", movie.collections.join(", "))}${T("similar", "Similar IDs (comma separated)", movie.similar.join(", "))}${T("added", "Date added", movie.added, "date")}
  <label>
 <input type="checkbox" name="featured"${movie.featured ? " checked" : ""}> Featured</label>
@@ -907,16 +1162,32 @@ function validateCatalogue(list) {
       if (!movie[k]) errors.push(n + ": missing " + k);
     });
     if (!movie.genres?.length) errors.push(n + ": missing genres");
-    if (!movie.ott?.length) errors.push(n + ": missing OTT");
     if (movie.category && !CATEGORIES.includes(movie.category)) errors.push(n + ": invalid category");
     (movie.ott || []).forEach((o) => {
       if (!PLATFORMS[o.p]) errors.push(n + ': unknown OTT "' + o.p + '" (must match a name in PLATFORMS)');
     });
+    // Streaming movies must say where; past/upcoming movies may have no OTT yet.
+    if (movie.section === "streaming" && !movie.ott?.length)
+      errors.push(n + ": movies in the streaming section need at least one OTT entry");
+    if (movie.lang && Object.keys(LANGUAGES).length && !Object.values(LANGUAGES).includes(movie.lang))
+      errors.push(n + ': unknown language "' + movie.lang + '" (add it to data/config.json)');
+    if (!Catalogue.STATUSES.includes(movie.status))
+      errors.push(n + ': invalid status "' + movie.status + '"');
+    else if (movie.section === "upcoming" && movie.status === "released")
+      errors.push(n + ': upcoming movies cannot have status "released"');
+    else if (movie.section !== "upcoming" && movie.status !== "released")
+      errors.push(n + ': status "' + movie.status + '" belongs in the upcoming section');
+    if (movie.releaseDate && !/^\d{4}-\d{2}-\d{2}$/.test(movie.releaseDate))
+      errors.push(n + ": releaseDate must look like 2027-03-25");
+    if (movie.era && !Catalogue.ERAS.includes(movie.era))
+      errors.push(n + ': invalid era "' + movie.era + '"');
+    if (movie.parentGuide && !Catalogue.CHILD_LEVELS.includes(movie.parentGuide.children))
+      errors.push(n + ": parentGuide.children must be one of " + Catalogue.CHILD_LEVELS.join(", "));
   });
   return errors;
 }
 /**
- * Save Manage Movies edits in the browser (tied to the current movies.js so edits to the file win).
+ * Save Manage Movies edits in the browser (tied to the current data files so edits to the files win).
  */
 async function saveCatalogueEdits() {
   usingBrowserEdits = true;
@@ -1076,12 +1347,8 @@ document.addEventListener("click", async (event) => {
       case "expjson":
         downloadFile("movies.json", JSON.stringify(movies, null, 2));
         break;
-      case "expjs":
-        downloadFile(
-          "movies.js",
-          "window.MOVIES = " + JSON.stringify(movies, null, 2) + ";\n",
-          "text/javascript",
-        );
+      case "expfiles":
+        exportDataPack();
         break;
       case "validate":
         {
@@ -1092,7 +1359,7 @@ document.addEventListener("click", async (event) => {
         }
         break;
       case "resetcat":
-        if (confirm("Discard browser edits and use movies.js?")) {
+        if (confirm("Discard browser edits and use the data files?")) {
           await Store.remove("catalogue");
           usingBrowserEdits = false;
           movies = MOVIES.map(normalizeMovie);
@@ -1121,7 +1388,8 @@ document.addEventListener("click", async (event) => {
  * Add/Edit movie form submit: parse fields → validate → save to browser → re-render.
  */
 document.addEventListener("submit", async (event) => {
-  if (event.target.id !== "mf") return;
+  // Use matches(), not .id: the form has a field named "id", and form.id would return that input.
+  if (!event.target.matches("#mf")) return;
   event.preventDefault();
   const f = new FormData(event.target),
     g = (k) => (f.get(k) || "").toString().trim(),
@@ -1155,6 +1423,16 @@ document.addEventListener("submit", async (event) => {
     must: !!f.get("must"),
     gem: !!f.get("gem"),
     trending: !!f.get("trending"),
+    section: g("section") || "past",
+    status: g("status") || "released",
+    releaseDate: g("releaseDate"),
+    era: g("era"),
+    parentGuide: g("children")
+      ? { children: g("children"), age: g("age"), reason: g("reason"), concerns: L("concerns") }
+      : null,
+    learning: L("learning"),
+    watchFor: L("watchFor"),
+    historicalImportance: g("historicalImportance"),
     ott: g("ott")
       .split("\n")
       .map((l) => l.split("|").map((s) => s.trim()))
@@ -1166,6 +1444,13 @@ document.addEventListener("submit", async (event) => {
         app: a[3] || "",
       })),
   });
+  // Era: automatic unless chosen. File: keep the original file when section and language are unchanged.
+  const previous = movies.find((x) => x.id === event.target.dataset.orig);
+  movie.era = movie.era || Catalogue.eraFor(movie);
+  movie.sourceFile =
+    previous && previous.section === movie.section && previous.lang === movie.lang
+      ? previous.sourceFile
+      : Catalogue.fileFor(movie);
   const o = event.target.dataset.orig,
     rest = movies.filter((x) => x.id !== o),
     err = validateCatalogue([...rest, movie]).filter((x) => x.includes(movie.title || "#"));
@@ -1299,8 +1584,17 @@ addEventListener("hashchange", renderRoute);
   await Store.open();
   for (const k of Object.keys(userData)) userData[k] = await Store.get(k, userData[k]);
   savedExternalMovies = await Store.get("ext", {});
-  catalogueFingerprint =
-    (window.MOVIES || []).map((movie) => movie.id).join() + JSON.stringify(window.MOVIES || []).length;
+  // 1. Load data/config.json, data/index.json and every movie file listed there.
+  let loaded = { movies: [], problems: [] };
+  try {
+    loaded = await Catalogue.load();
+  } catch (error) {
+    catalogueLoadError = error;
+  }
+  window.MOVIES = loaded.movies;
+
+  // 2. Browser edits from Manage Movies win only while the data files are unchanged.
+  catalogueFingerprint = window.MOVIES.map((movie) => movie.id).join() + JSON.stringify(window.MOVIES).length;
   const cat = await Store.get("catalogue", null);
   usingBrowserEdits = !!(
     cat &&
@@ -1308,8 +1602,8 @@ addEventListener("hashchange", renderRoute);
     Array.isArray(cat.list) &&
     cat.list.length
   );
-  movies = (usingBrowserEdits ? cat.list : window.MOVIES || []).map(normalizeMovie);
-  catalogueIssues = validateCatalogue(movies);
+  movies = (usingBrowserEdits ? cat.list : window.MOVIES).map(normalizeMovie);
+  catalogueIssues = [...loaded.problems, ...validateCatalogue(movies)];
   if (catalogueIssues.length) console.warn("CineVault catalogue issues:", catalogueIssues);
   if (Store.pref("oled")) document.body.style.background = "#000";
   renderRoute();
@@ -1354,5 +1648,5 @@ async function promoteToCatalogue(id) {
   ["source", "tid", "_full", "_try"].forEach((k) => delete c[k]);
   movies.push(normalizeMovie(c));
   await saveCatalogueEdits();
-  showToast("Added. Export from Manage Movies to keep it in movies.js.");
+  showToast("Added. Export from Manage Movies to keep it in your data files.");
 }

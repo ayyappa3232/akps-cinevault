@@ -1,0 +1,49 @@
+[
+  {
+    "_note": "Template only: copy this object into a movie file. Delete lines you do not need. Not loaded by the app.",
+    "id": "title-year",
+    "title": "Title",
+    "original": "",
+    "year": 2026,
+    "lang": "Telugu",
+    "category": "Indian",
+    "genres": ["Drama"],
+    "duration": 150,
+    "country": "India",
+    "director": "",
+    "cast": ["", ""],
+    "imdb": null,
+    "synopsis": "Short, spoiler-free description.",
+    "why": "Why this is worth watching.",
+    "poster": "assets/posters/title-year.jpg",
+    "backdrop": "assets/backgrounds/title-year.jpg",
+    "trailer": "YOUTUBE_ID",
+    "ott": [
+      {
+        "p": "Netflix",
+        "s": "unverified",
+        "web": "",
+        "app": ""
+      }
+    ],
+    "status": "released",
+    "releaseDate": "",
+    "era": "(optional: classic | modern-classic | recent | current | upcoming)",
+    "parentGuide": {
+      "children": "safe | with-parental-guidance | not-recommended",
+      "age": "13+",
+      "reason": "",
+      "concerns": []
+    },
+    "learning": ["What viewers learn"],
+    "watchFor": ["Storytelling", "Acting"],
+    "historicalImportance": "",
+    "featured": false,
+    "must": false,
+    "gem": false,
+    "trending": false,
+    "collections": [],
+    "similar": [],
+    "added": "2026-11-21"
+  }
+]

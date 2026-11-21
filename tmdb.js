@@ -114,7 +114,7 @@ const Tmdb = {
                 : "International";
   },
   /**
-   * Convert a TMDB result into the CineVault movie shape (see the header of movies.js).
+   * Convert a TMDB result into the CineVault movie shape (see data/_template.json).
    */
   toMovie(x, g) {
     const gn = (

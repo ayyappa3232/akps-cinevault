@@ -1,0 +1,40 @@
+[
+  {
+    "id": "spirited-away-2001",
+    "title": "Spirited Away",
+    "original": "千と千尋の神隠し",
+    "year": 2001,
+    "imdb": 8.6,
+    "lang": "Japanese",
+    "genres": ["Animation", "Fantasy"],
+    "duration": 125,
+    "country": "Japan",
+    "director": "Hayao Miyazaki",
+    "cast": [],
+    "synopsis": "A girl wanders into a spirit world and must work to free her parents.",
+    "why": "Rewatchable, imaginative and emotionally rich.",
+    "ott": [
+      {
+        "p": "Netflix",
+        "s": "unverified"
+      }
+    ],
+    "category": "Japanese",
+    "featured": false,
+    "must": true,
+    "gem": false,
+    "trending": false,
+    "collections": ["Feel-good Classics"],
+    "similar": [],
+    "parentGuide": {
+      "children": "safe",
+      "age": "7+",
+      "reason": "Fantasy adventure with some scary creatures and mild peril.",
+      "concerns": ["Frightening creatures"]
+    },
+    "learning": ["Courage in unfamiliar places", "Greed and its cost", "Growing up"],
+    "watchFor": ["Hand-drawn animation", "Music", "World-building"],
+    "historicalImportance": "Won the Academy Award for Best Animated Feature.",
+    "added": "2026-01-01"
+  }
+]

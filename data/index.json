@@ -1,0 +1,14 @@
+{
+  "files": [
+    "movies/past/englishMovies.json",
+    "movies/past/hindiMovies.json",
+    "movies/past/japaneseMovies.json",
+    "movies/past/koreanMovies.json",
+    "movies/past/malayalamMovies.json",
+    "movies/past/tamilMovies.json",
+    "movies/past/teluguMovies.json",
+    "movies/streaming/englishMovies.json",
+    "movies/upcoming/englishMovies.json",
+    "movies/upcoming/teluguMovies.json"
+  ]
+}

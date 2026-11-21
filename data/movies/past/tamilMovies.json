@@ -1,0 +1,76 @@
+[
+  {
+    "id": "nayakan-1987",
+    "title": "Nayakan",
+    "year": 1987,
+    "imdb": 8.6,
+    "lang": "Tamil",
+    "genres": ["Crime", "Drama"],
+    "duration": 145,
+    "country": "India",
+    "director": "Mani Ratnam",
+    "cast": ["Kamal Haasan"],
+    "synopsis": "A boy's rise from the Mumbai slums to a respected don.",
+    "why": "Landmark Indian gangster drama.",
+    "ott": [
+      {
+        "p": "Amazon Prime Video",
+        "s": "unverified"
+      }
+    ],
+    "category": "Indian",
+    "featured": false,
+    "must": true,
+    "gem": false,
+    "trending": false,
+    "collections": ["Crime & Justice"],
+    "similar": [],
+    "parentGuide": {
+      "children": "not-recommended",
+      "age": "16+",
+      "reason": "Gangster violence and mature themes.",
+      "concerns": ["Violence", "Crime"]
+    },
+    "learning": ["How circumstances shape a person", "Power and responsibility"],
+    "watchFor": ["Kamal Haasan’s performance", "Cinematography", "Mani Ratnam’s direction"],
+    "historicalImportance": "Included in TIME’s 2005 list of the 100 greatest films.",
+    "added": "2026-01-01"
+  },
+  {
+    "id": "jai-bhim-2021",
+    "title": "Jai Bhim",
+    "year": 2021,
+    "imdb": 8.7,
+    "lang": "Tamil",
+    "genres": ["Drama", "Crime"],
+    "duration": 164,
+    "country": "India",
+    "director": "T. J. Gnanavel",
+    "cast": ["Suriya", "Lijomol Jose"],
+    "synopsis": "A lawyer fights for justice after a tribal man is taken into custody.",
+    "why": "A powerful, grounded courtroom drama.",
+    "ott": [
+      {
+        "p": "Amazon Prime Video",
+        "s": "unverified"
+      }
+    ],
+    "category": "Indian",
+    "featured": false,
+    "must": true,
+    "gem": false,
+    "trending": false,
+    "collections": ["Crime & Justice"],
+    "similar": [],
+    "parentGuide": {
+      "children": "with-parental-guidance",
+      "age": "16+",
+      "reason": "Custodial violence and distressing scenes.",
+      "concerns": ["Violence", "Distressing scenes"]
+    },
+    "learning": ["The rule of law", "Rights of marginalised communities", "Persistence in seeking justice"],
+    "watchFor": ["Courtroom drama", "Performances"],
+    "historicalImportance": "Inspired by a real legal case from India.",
+    "added": "2026-01-01"
+  }
+]

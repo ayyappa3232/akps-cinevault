@@ -1,0 +1,74 @@
+[
+  {
+    "id": "inception-2010",
+    "title": "Inception",
+    "year": 2010,
+    "imdb": 8.8,
+    "lang": "English",
+    "genres": ["Sci-Fi", "Thriller"],
+    "duration": 148,
+    "country": "USA",
+    "director": "Christopher Nolan",
+    "cast": ["Leonardo DiCaprio"],
+    "synopsis": "A thief who steals secrets through dreams is offered one last, impossible job.",
+    "why": "High-concept heist with huge rewatch value.",
+    "ott": [
+      {
+        "p": "Netflix",
+        "s": "unverified"
+      }
+    ],
+    "category": "Hollywood",
+    "featured": false,
+    "must": true,
+    "gem": false,
+    "trending": false,
+    "collections": ["Mind-benders"],
+    "similar": ["shawshank-1994"],
+    "parentGuide": {
+      "children": "with-parental-guidance",
+      "age": "13+",
+      "reason": "Intense action sequences and complex themes.",
+      "concerns": ["Action violence", "Complex themes"]
+    },
+    "learning": ["How perception shapes reality", "Grief and guilt"],
+    "watchFor": ["Visual effects", "Score", "Layered structure"],
+    "added": "2026-01-01"
+  },
+  {
+    "id": "interstellar-2014",
+    "title": "Interstellar",
+    "year": 2014,
+    "imdb": 8.7,
+    "lang": "English",
+    "genres": ["Sci-Fi", "Drama"],
+    "duration": 169,
+    "country": "USA",
+    "director": "Christopher Nolan",
+    "cast": ["Matthew McConaughey", "Anne Hathaway"],
+    "synopsis": "Explorers travel through a wormhole to find humanity a new home.",
+    "why": "Big ideas with a deeply human core.",
+    "ott": [
+      {
+        "p": "Amazon Prime Video",
+        "s": "unverified"
+      }
+    ],
+    "category": "Hollywood",
+    "featured": false,
+    "must": true,
+    "gem": false,
+    "trending": false,
+    "collections": ["Mind-benders"],
+    "similar": ["inception-2010"],
+    "parentGuide": {
+      "children": "with-parental-guidance",
+      "age": "12+",
+      "reason": "Intense sequences and emotional themes.",
+      "concerns": ["Intense scenes", "Emotional themes"]
+    },
+    "learning": ["Love across time and distance", "Scientific curiosity", "Survival and sacrifice"],
+    "watchFor": ["Score", "Visual effects", "Emotional core"],
+    "added": "2026-01-01"
+  }
+]

@@ -4,6 +4,8 @@
   "scripts": {
     "start": "node tools/serve.js",
     "check": "node tools/check.js",
-    "format": "npx prettier --write ."
+    "format": "npx prettier --write .",
+    "build:index": "node tools/build-index.js",
+    "new:file": "node tools/new-file.js"
   }
 }

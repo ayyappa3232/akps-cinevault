@@ -1,0 +1,141 @@
+[
+  {
+    "id": "shawshank-1994",
+    "title": "The Shawshank Redemption",
+    "year": 1994,
+    "imdb": 9.3,
+    "lang": "English",
+    "genres": ["Drama"],
+    "duration": 142,
+    "country": "USA",
+    "director": "Frank Darabont",
+    "cast": ["Tim Robbins", "Morgan Freeman"],
+    "synopsis": "A banker convicted of murder forms a lifelong friendship in prison while planning his escape.",
+    "why": "A near-perfect story of hope and patience.",
+    "ott": [
+      {
+        "p": "Netflix",
+        "s": "unverified"
+      }
+    ],
+    "trailer": "6hB3S9bIaco",
+    "category": "Hollywood",
+    "featured": true,
+    "must": true,
+    "gem": false,
+    "trending": false,
+    "collections": ["Crime & Justice"],
+    "similar": ["inception-2010"],
+    "parentGuide": {
+      "children": "with-parental-guidance",
+      "age": "15+",
+      "reason": "Prison violence, an assault and strong language.",
+      "concerns": ["Violence", "Language", "Mature themes"]
+    },
+    "learning": ["Hope and patience", "How institutions can fail people", "The value of friendship"],
+    "watchFor": ["Screenplay", "Performances", "Narration"],
+    "historicalImportance": "Modest at the box office on release, it grew into one of the most loved films through television and home video.",
+    "added": "2026-01-01"
+  },
+  {
+    "id": "spiderverse-2018",
+    "title": "Spider-Man: Into the Spider-Verse",
+    "year": 2018,
+    "imdb": 8.4,
+    "lang": "English",
+    "genres": ["Animation", "Action"],
+    "duration": 117,
+    "country": "USA",
+    "director": "Bob Persichetti",
+    "cast": [],
+    "synopsis": "Miles Morales meets other Spider-people from across the multiverse.",
+    "why": "Visually unlike anything else.",
+    "ott": [
+      {
+        "p": "Netflix",
+        "s": "unverified"
+      }
+    ],
+    "category": "Animation",
+    "featured": false,
+    "must": false,
+    "gem": false,
+    "trending": true,
+    "collections": [],
+    "similar": [],
+    "parentGuide": {
+      "children": "safe",
+      "age": "7+",
+      "reason": "Comic-book action with mild peril.",
+      "concerns": ["Action violence"]
+    },
+    "learning": ["Responsibility", "Anyone can be a hero"],
+    "watchFor": ["Animation style", "Soundtrack"],
+    "historicalImportance": "Won the Academy Award for Best Animated Feature.",
+    "added": "2026-01-01"
+  },
+  {
+    "year": 1972,
+    "lang": "English",
+    "category": "Hollywood",
+    "country": "USA",
+    "added": "2026-11-20",
+    "ott": [],
+    "featured": false,
+    "must": true,
+    "gem": false,
+    "trending": false,
+    "collections": ["Crime & Justice"],
+    "similar": [],
+    "id": "the-godfather-1972",
+    "title": "The Godfather",
+    "genres": ["Crime", "Drama"],
+    "imdb": 9.2,
+    "duration": 175,
+    "director": "Francis Ford Coppola",
+    "cast": ["Marlon Brando", "Al Pacino", "James Caan", "Robert Duvall"],
+    "synopsis": "The ageing head of a crime family hands control to his reluctant youngest son.",
+    "why": "A masterclass in storytelling, acting and tone.",
+    "parentGuide": {
+      "children": "not-recommended",
+      "age": "16+",
+      "reason": "Strong violence and crime.",
+      "concerns": ["Violence", "Crime"]
+    },
+    "learning": ["Power and its price", "Family loyalty"],
+    "watchFor": ["Performances", "Cinematography", "Screenplay"],
+    "historicalImportance": "Won the Academy Award for Best Picture and reshaped the crime genre."
+  },
+  {
+    "year": 1942,
+    "lang": "English",
+    "category": "Hollywood",
+    "country": "USA",
+    "added": "2026-11-20",
+    "ott": [],
+    "featured": false,
+    "must": true,
+    "gem": false,
+    "trending": false,
+    "collections": [],
+    "similar": [],
+    "id": "casablanca-1942",
+    "title": "Casablanca",
+    "genres": ["Romance", "Drama"],
+    "imdb": 8.5,
+    "duration": 102,
+    "director": "Michael Curtiz",
+    "cast": ["Humphrey Bogart", "Ingrid Bergman", "Paul Henreid"],
+    "synopsis": "A cynical nightclub owner in wartime Morocco must choose between love and doing the right thing.",
+    "why": "Endlessly quotable and quietly moving.",
+    "parentGuide": {
+      "children": "safe",
+      "age": "10+",
+      "reason": "Wartime drama with mild violence and romance.",
+      "concerns": ["Mild violence"]
+    },
+    "learning": ["Sacrifice for a greater cause", "Moral courage"],
+    "watchFor": ["Dialogue", "Performances"],
+    "historicalImportance": "Won the Academy Award for Best Picture."
+  }
+]

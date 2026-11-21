@@ -1,0 +1,104 @@
+[
+  {
+    "id": "3-idiots-2009",
+    "title": "3 Idiots",
+    "year": 2009,
+    "imdb": 8.4,
+    "lang": "Hindi",
+    "genres": ["Comedy", "Drama"],
+    "duration": 170,
+    "country": "India",
+    "director": "Rajkumar Hirani",
+    "cast": ["Aamir Khan", "R. Madhavan", "Sharman Joshi"],
+    "synopsis": "Three engineering students challenge a system built on pressure and rote learning.",
+    "why": "Funny, warm and genuinely moving.",
+    "ott": [
+      {
+        "p": "Netflix",
+        "s": "unverified"
+      }
+    ],
+    "category": "Indian",
+    "featured": false,
+    "must": true,
+    "gem": false,
+    "trending": false,
+    "collections": ["Feel-good Classics"],
+    "similar": [],
+    "parentGuide": {
+      "children": "with-parental-guidance",
+      "age": "13+",
+      "reason": "Academic-pressure themes, a suicide scene and some crude humour.",
+      "concerns": ["Suicide theme", "Crude humour"]
+    },
+    "learning": ["Follow curiosity, not just marks", "The cost of pressure", "Friendship"],
+    "watchFor": ["Comedy", "Screenplay", "Message"],
+    "added": "2026-01-01"
+  },
+  {
+    "year": 1957,
+    "lang": "Hindi",
+    "category": "Indian",
+    "country": "India",
+    "added": "2026-11-20",
+    "ott": [],
+    "featured": false,
+    "must": true,
+    "gem": false,
+    "trending": false,
+    "collections": [],
+    "similar": [],
+    "id": "mother-india-1957",
+    "title": "Mother India",
+    "genres": ["Drama"],
+    "duration": 172,
+    "director": "Mehboob Khan",
+    "cast": ["Nargis", "Sunil Dutt", "Rajendra Kumar", "Raaj Kumar"],
+    "synopsis": "A village woman holds her family together through poverty and hardship.",
+    "why": "A defining performance and a landmark of Indian cinema.",
+    "parentGuide": {
+      "children": "with-parental-guidance",
+      "age": "10+",
+      "reason": "Hardship and some intense scenes.",
+      "concerns": ["Intense scenes"]
+    },
+    "learning": ["Perseverance", "Sacrifice and moral choices"],
+    "watchFor": ["Nargis’s performance", "Cinematography"],
+    "historicalImportance": "Nominated for the Academy Award for Best Foreign Language Film."
+  },
+  {
+    "year": 2007,
+    "lang": "Hindi",
+    "category": "Indian",
+    "country": "India",
+    "added": "2026-11-20",
+    "ott": [],
+    "featured": false,
+    "must": true,
+    "gem": false,
+    "trending": false,
+    "collections": ["Feel-good Classics"],
+    "similar": [],
+    "id": "taare-zameen-par-2007",
+    "title": "Taare Zameen Par",
+    "genres": ["Drama", "Family"],
+    "imdb": 8.3,
+    "duration": 165,
+    "director": "Aamir Khan",
+    "cast": ["Darsheel Safary", "Aamir Khan", "Tisca Chopra"],
+    "synopsis": "A teacher helps a struggling child discover that his difficulties come from dyslexia.",
+    "why": "A compassionate film every parent and teacher should see.",
+    "parentGuide": {
+      "children": "safe",
+      "age": "7+",
+      "reason": "Emotional scenes about a child struggling at school.",
+      "concerns": ["Emotional themes"]
+    },
+    "learning": [
+      "Understanding learning differences",
+      "Patience in teaching",
+      "Every child learns differently"
+    ],
+    "watchFor": ["Darsheel Safary’s performance", "Music", "Animation sequences"]
+  }
+]

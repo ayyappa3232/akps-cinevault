@@ -1,0 +1,39 @@
+[
+  {
+    "id": "drishyam-2013",
+    "title": "Drishyam",
+    "year": 2013,
+    "imdb": 8.2,
+    "lang": "Malayalam",
+    "genres": ["Thriller", "Crime", "Drama"],
+    "duration": 160,
+    "country": "India",
+    "director": "Jeethu Joseph",
+    "cast": ["Mohanlal", "Meena"],
+    "synopsis": "A cable operator protects his family after an incident that draws police attention.",
+    "why": "A patient, clever thriller built on ordinary life.",
+    "ott": [
+      {
+        "p": "Amazon Prime Video",
+        "s": "unverified"
+      }
+    ],
+    "category": "Indian",
+    "featured": true,
+    "must": true,
+    "gem": false,
+    "trending": false,
+    "collections": ["Crime & Justice"],
+    "similar": [],
+    "parentGuide": {
+      "children": "with-parental-guidance",
+      "age": "13+",
+      "reason": "Crime, police interrogation and tense scenes.",
+      "concerns": ["Crime", "Violence"]
+    },
+    "learning": ["Presence of mind", "Family bonds", "Consequences of choices"],
+    "watchFor": ["Screenplay", "Mohanlal’s performance"],
+    "historicalImportance": "A landmark Malayalam thriller that was remade in several other languages.",
+    "added": "2026-01-01"
+  }
+]
