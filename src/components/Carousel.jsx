@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import { hueOf } from "../lib/catalogue";
 import { cld, BACKDROP_TX } from "../lib/cloudinary";
 import { useMovieDialog } from "../hooks/useMovieDialog";
-import { toggleList } from "../store/userSlice";
+import { useListToggle } from "../hooks/useListToggle";
 import Poster from "./Poster";
 
 /** Home hero: scroll-snap slides, dots, arrows, auto-advance every 6.5 s (paused on hover or hidden tab). */
@@ -12,7 +12,7 @@ export default function Carousel({ movies, todayId }) {
   const [index, setIndex] = useState(0);
   const [hover, setHover] = useState(false);
   const { open } = useMovieDialog();
-  const dispatch = useDispatch();
+  const toggle = useListToggle();
   const watchlist = useSelector((s) => s.user.watchlist);
 
   const go = (i) => track.current?.scrollTo({ left: ((i + movies.length) % movies.length) * track.current.clientWidth, behavior: "smooth" });
@@ -42,7 +42,7 @@ export default function Carousel({ movies, todayId }) {
               <p className="lead">{m.why || m.synopsis}</p>
               <div className="row">
                 <button className="btn pri" onClick={() => open(m.id)}>View details</button>
-                <button className="btn" onClick={() => dispatch(toggleList({ list: "watchlist", id: m.id }))}>
+                <button className="btn" onClick={() => toggle("watchlist", m.id)}>
                   {watchlist.includes(m.id) ? "✓ In watchlist" : "＋ Watchlist"}
                 </button>
               </div>

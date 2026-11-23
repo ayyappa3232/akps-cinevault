@@ -6,8 +6,9 @@ import { Grid } from "../components/MovieCard";
 import Rail from "../components/Rail";
 import { PLATFORMS } from "../config/constants";
 import { selectMovies } from "../store/selectors";
-import { clearCompare, showToast } from "../store/uiSlice";
-import { isValidBackup, restore, wipe } from "../store/userSlice";
+import { logout } from "../store/authSlice";
+import { clearCompare, openAuth, showToast } from "../store/uiSlice";
+import { isValidBackup, restore, wipeLists } from "../store/userSlice";
 
 export function OttExplorer() {
   const movies = useSelector(selectMovies);
@@ -75,9 +76,10 @@ export function Stats() {
 export function Settings() {
   const dispatch = useDispatch();
   const user = useSelector((s) => s.user);
+  const account = useSelector((s) => s.auth.user);
   const file = useRef(null);
   const exportBackup = () => {
-    const blob = new Blob([JSON.stringify({ app: "cinevault", v: 2, date: new Date().toISOString(), data: user }, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ app: "cinevault", v: 2, date: new Date().toISOString(), data: { watchlist: user.watchlist, watched: user.watched, favs: user.favs, history: user.history } }, null, 2)], { type: "application/json" });
     const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: "cinevault-backup.json" });
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -103,15 +105,27 @@ export function Settings() {
   return (
     <>
       <h1>Settings</h1>
+      <h2>Account</h2>
+      {account ? (
+        <>
+          <p>Signed in as <b>{account.email}</b>. Your watchlist, watched list, favourites and ratings sync across your devices.</p>
+          <button className="btn" onClick={() => dispatch(logout()).then(() => dispatch(showToast("Signed out")))}>Sign out</button>
+        </>
+      ) : (
+        <>
+          <p>Without an account your watchlist, watched list and favourites are saved on this device only, and ratings are not available. Sign in to sync across devices and to rate movies.</p>
+          <button className="btn pri" onClick={() => dispatch(openAuth("Sign in to sync your lists and rate movies."))}>Sign in or create an account</button>
+        </>
+      )}
       <h2>Your data</h2>
-      <p>Your watchlist, watched list, favourites, reviews and history are stored only in this browser. Export a backup now and then.</p>
+      <p>Export a copy of your lists and history. Importing a backup replaces the lists on this device{account ? " (and then syncs to your account)" : ""}.</p>
       <div className="row">
         <button className="btn pri" onClick={exportBackup}>Export backup (JSON)</button>
         <button className="btn" onClick={() => file.current.click()}>Import backup</button>
         <input ref={file} type="file" accept="application/json" hidden onChange={importBackup} />
       </div>
       <h2>Danger zone</h2>
-      <button className="btn danger" onClick={() => confirm("Erase your watchlist, reviews and history on this device?") && dispatch(wipe())}>Erase my personal data</button>
+      <button className="btn danger" onClick={() => confirm(`Erase your watchlist, watched list, favourites and history${account ? " (also in your account)" : " on this device"}? Ratings are not affected.`) && dispatch(wipeLists())}>Erase my lists and history</button>
       <h2>Shortcuts</h2>
       <p>/ search · r random movie · Esc closes a movie</p>
     </>

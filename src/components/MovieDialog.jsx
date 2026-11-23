@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { CHILD_LEVEL_INFO, ERA_LABELS, PLATFORMS, STATUS_LABELS } from "../config/constants";
 import { similarTo } from "../lib/reco";
+import { useCommunityRating } from "../hooks/useCommunityRating";
+import { useListToggle } from "../hooks/useListToggle";
 import { useMovieDialog } from "../hooks/useMovieDialog";
 import { selectMovies } from "../store/selectors";
-import { pushHistory, setReview, toggleList } from "../store/userSlice";
-import { showToast, toggleCompare } from "../store/uiSlice";
+import { openAuth, showToast, toggleCompare } from "../store/uiSlice";
+import { pushHistory, saveReview } from "../store/userSlice";
 import Poster from "./Poster";
 import Rail from "./Rail";
 import Select from "./Select";
@@ -41,21 +43,28 @@ function OttButton({ movie, option }) {
   );
 }
 
-const Chips = ({ items }) => (
-  <ul className="chiplist">{items.map((i) => <li key={i}>{i}</li>)}</ul>
-);
+const Chips = ({ items }) => <ul className="chiplist">{items.map((i) => <li key={i}>{i}</li>)}</ul>;
 
+/**
+ * WHAT NEEDS AN ACCOUNT?
+ *   No account : browse, compare, share, trailers, watchlist / watched / favourites (saved on THIS device)
+ *   Account    : the same lists synced across devices, plus rating and reviewing
+ */
 export default function MovieDialog({ id }) {
   const ref = useRef(null);
   const dispatch = useDispatch();
+  const toggle = useListToggle();
   const { close } = useMovieDialog();
   const movies = useSelector(selectMovies);
   const user = useSelector((s) => s.user);
+  const account = useSelector((s) => s.auth.user);
   const compare = useSelector((s) => s.ui.compare);
   const movie = movies.find((m) => m.id === id);
+  const community = useCommunityRating(id);
   const [playing, setPlaying] = useState(false);
   const [rating, setRating] = useState("");
   const [notes, setNotes] = useState("");
+  const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     const dialog = ref.current;
@@ -72,9 +81,10 @@ export default function MovieDialog({ id }) {
   const yt = movie ? youtubeId(movie.trailer) : "";
   const guide = movie?.parentGuide;
   const level = guide && (CHILD_LEVEL_INFO[guide.children] || { label: guide.children, tone: "warn" });
-  const toggle = (list, label) => (
-    <button className={`btn ${user[list].includes(id) ? "on" : ""}`} onClick={() => dispatch(toggleList({ list, id }))}>{label}</button>
+  const listButton = (list, label) => (
+    <button className={`btn ${user[list].includes(id) ? "on" : ""}`} onClick={() => toggle(list, id)}>{label}</button>
   );
+  const askToSignIn = (reason) => dispatch(openAuth(reason));
 
   async function share() {
     const url = `${location.origin}/?movie=${id}`;
@@ -89,6 +99,19 @@ export default function MovieDialog({ id }) {
     }
   }
 
+  async function saveMyReview() {
+    setSaving(true);
+    try {
+      await dispatch(saveReview({ id, rating: Number(rating) || 0, review: notes })).unwrap();
+      community.refresh();
+      dispatch(showToast(rating ? "Saved to your account" : "Your rating was removed"));
+    } catch {
+      dispatch(showToast("Could not save. Check your connection and try again."));
+    } finally {
+      setSaving(false);
+    }
+  }
+
   return (
     <dialog ref={ref} onClose={close} onClick={(e) => e.target === ref.current && ref.current.close()}>
       <button className="x" onClick={() => ref.current.close()} aria-label="Close">✕</button>
@@ -100,12 +123,19 @@ export default function MovieDialog({ id }) {
             <aside>
               <Poster movie={movie} />
               <div className="acts">
-                {toggle("watchlist", "＋ Watchlist")}
-                {toggle("watched", "✓ Watched")}
-                {toggle("favs", "♥ Favourite")}
+                {listButton("watchlist", "＋ Watchlist")}
+                {listButton("watched", "✓ Watched")}
+                {listButton("favs", "♥ Favourite")}
                 <button className={`btn ${compare.includes(id) ? "on" : ""}`} onClick={() => dispatch(toggleCompare(id))}>⇄ Compare</button>
                 <button className="btn" onClick={share}>↗ Share</button>
               </div>
+              <p className="acct-note">
+                {account ? (
+                  <>✓ Lists sync to your account.</>
+                ) : (
+                  <>Lists are saved on this device. <button className="link" onClick={() => askToSignIn("Sign in to sync your lists across devices.")}>Sign in to sync</button></>
+                )}
+              </p>
             </aside>
             <div className="body">
               <h1>{movie.title}</h1>
@@ -115,6 +145,11 @@ export default function MovieDialog({ id }) {
                 <span className="badge">{movie.category}</span>
                 <span className="badge">{movie.lang}</span>
                 {movie.imdb && <span className="badge gold">IMDb {movie.imdb}</span>}
+                {community.average !== null && (
+                  <span className="badge gold" title={`${community.count} viewer rating${community.count === 1 ? "" : "s"}`}>
+                    Viewers ★ {community.average.toFixed(1)} · {community.count}
+                  </span>
+                )}
                 {movie.duration && <span className="badge">{movie.duration} min</span>}
                 {movie.era && <span className="badge">{ERA_LABELS[movie.era]}</span>}
                 {movie.section === "streaming" && <span className="badge ok">Streaming now</span>}
@@ -172,14 +207,28 @@ export default function MovieDialog({ id }) {
               </section>
 
               <section>
-                <h3>My review</h3>
-                <div className="f">
-                  <label>Rating
-                    <Select label="Rating" value={rating} onChange={setRating} options={[{ value: "", label: "Not rated" }, ...[1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: `${n} / 5` }))]} />
-                  </label>
-                  <label>Notes<textarea rows={3} maxLength={1000} value={notes} placeholder="What stayed with you?" onChange={(e) => setNotes(e.target.value)} /></label>
-                  <button className="btn pri" onClick={() => { dispatch(setReview({ id, rating, review: notes })); dispatch(showToast("Review saved")); }}>Save review</button>
-                </div>
+                <h3>Ratings &amp; reviews</h3>
+                <p className="community">
+                  {community.loading ? "Loading viewer ratings…" : community.average !== null
+                    ? <><b>★ {community.average.toFixed(1)}</b> / 5 from {community.count} viewer{community.count === 1 ? "" : "s"}</>
+                    : "No viewer ratings yet. Be the first."}
+                </p>
+                {account ? (
+                  <div className="f">
+                    <label>Your rating
+                      <Select label="Your rating" value={rating} onChange={setRating}
+                        options={[{ value: "", label: "No rating" }, ...[1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: `${"★".repeat(n)}  ${n} / 5` }))]} />
+                    </label>
+                    <label>Your private note<textarea rows={3} maxLength={1000} value={notes} placeholder="What stayed with you? (only you can see this)" onChange={(e) => setNotes(e.target.value)} /></label>
+                    <button className="btn pri" disabled={saving} onClick={saveMyReview}>{saving ? "Saving…" : user.reviews[id] ? "Update my rating" : "Save my rating"}</button>
+                  </div>
+                ) : (
+                  <div className="lockbox">
+                    <b>Sign in to rate this movie</b>
+                    <p>Ratings and notes are saved to your account (they are not stored on this device), and everyone’s ratings are averaged above.</p>
+                    <button className="btn pri" onClick={() => askToSignIn("Sign in to rate and review movies.")}>Sign in or create an account</button>
+                  </div>
+                )}
               </section>
               <Rail title="Similar movies" movies={similarTo(movie, movies)} />
             </div>

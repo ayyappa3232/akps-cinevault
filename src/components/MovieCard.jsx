@@ -1,10 +1,10 @@
-import { useDispatch, useSelector } from "react-redux";
+import { useSelector } from "react-redux";
 import { useMovieDialog } from "../hooks/useMovieDialog";
-import { toggleList } from "../store/userSlice";
+import { useListToggle } from "../hooks/useListToggle";
 import Poster from "./Poster";
 
 export default function MovieCard({ movie }) {
-  const dispatch = useDispatch();
+  const toggle = useListToggle();
   const { open } = useMovieDialog();
   const inWatchlist = useSelector((s) => s.user.watchlist.includes(movie.id));
   return (
@@ -15,7 +15,7 @@ export default function MovieCard({ movie }) {
       </button>
       <button
         className={`q ${inWatchlist ? "on" : ""}`}
-        onClick={() => dispatch(toggleList({ list: "watchlist", id: movie.id }))}
+        onClick={() => toggle("watchlist", movie.id)}
         aria-label="Toggle watchlist"
         title="Watchlist"
       >

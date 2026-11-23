@@ -1,29 +1,45 @@
 # CineVault (React + Redux Toolkit + Firebase)
 
-A curated movie site. **Visitors** browse for free. **Only you** can add, edit or delete movies, from a private
-admin login. Runs entirely on Firebase's free **Spark** plan, with images on Cloudinary's free plan.
+A curated movie site. **Visitors** browse for free and can optionally create an account to sync their lists across devices
+and to rate movies. **Only you** can add, edit or delete movies, from a private admin login. Runs entirely on Firebase's free
+**Spark** plan, with images on Cloudinary's free plan.
 
 ```
 Visitor's browser ──read──▶ Firestore (public read)        Firebase Hosting serves the React app
 Your browser ──login──▶ Firebase Auth ──write──▶ Firestore (rules allow ONLY your UID)
+Visitor (signed in) ──▶ users/<uid> (own lists + ratings) and ratings/<movie> (community average)
 Your browser ──upload──▶ Cloudinary (poster/backdrop images; Firestore stores just the URL)
 ```
 
-## How "only I can edit" really works
-- **Real protection = Firestore security rules** (`firestore.rules`): writes are accepted only when
-  `request.auth.uid` equals *your* UID. Even someone who reads the site's code cannot write.
-- **Sign-ups are switched off** in Firebase Auth, and you are the only user.
-- **The admin URL** (`/<VITE_ADMIN_PATH>`) shows *only a login page* to anyone not signed in. It is not linked from
-  the public site and is marked `noindex`. Treat the secret path as a bonus, not the lock: the admin screens ship
-  in the public JavaScript (they contain no secrets).
-- Visitors' watchlists/reviews live only in their own browser (localStorage). No accounts, no cost.
+## What needs an account?
+| Feature | Without account | With account |
+| --- | --- | --- |
+| Browse, search, filters, trailers, where-to-watch | ✅ | ✅ |
+| Compare, Share | ✅ | ✅ |
+| Watchlist, Watched, Favourites | ✅ saved **on this device** (the site tells them once per session) | ✅ synced to the account, so they follow you across devices |
+| Rate and review movies | 🔒 sign-in prompt | ✅ saved to the account |
+| Community rating ("Viewers ★ 4.2 · 12") shown on every movie | ✅ visible | ✅ visible |
+| Recently viewed | this device only | this device only (never synced) |
+
+**Sign-in behaviour:** the first time you sign in on a device, lists saved on that device are merged into your account.
+After that the account is the source of truth. Signing out clears the lists from that device so the next person does not see them.
+Ratings are private notes + a public average; the average is computed from per-user ratings by a rule-protected transaction.
+
+## How "only I can edit the catalogue" works
+- **Real protection = Firestore security rules** (`firestore.rules`): catalogue writes are accepted only when
+  `request.auth.uid` equals *your* UID. Visitors can create accounts, but those accounts can only touch their own
+  `users/<uid>` document and the rating counters, never the catalogue.
+- **The admin URL** (`/<VITE_ADMIN_PATH>`) shows *only a login page* to anyone not signed in as the admin UID. It is not linked
+  from the public site and is marked `noindex`. A visitor account that opens it is told it is not the admin account.
+  Treat the secret path as a bonus, not the lock: the admin screens ship in the public JavaScript (they contain no secrets).
+- Use a long, unique password for the admin account.
 
 ## Free-plan (Spark) budget
 | Service | Free allowance | How this app stays inside it |
 | --- | --- | --- |
-| Firestore | 1 GiB, 50k reads/day, 20k writes/day | Movies are stored in a few documents (one per section + language, e.g. `past__telugu`). A visitor reads ~10-20 docs **once**, then caches the catalogue and only re-checks a 1-document version number (1 read). |
+| Firestore | 1 GiB, 50k reads/day, 20k writes/day | Movies are stored in a few documents (one per section + language, e.g. `past__telugu`). A visitor reads ~10-20 docs **once**, then caches the catalogue and only re-checks a 1-document version number (1 read). A signed-in visitor adds 1 read per session (their lists) and 1 read per movie opened (its rating document, cached for the session). List changes are written 1.5 s after the last tap, so rapid taps are one write. |
 | Hosting | 10 GB storage, 360 MB/day transfer | The built site is under 1 MB; images are not on Firebase. |
-| Auth | Email/password is free | One user (you). |
+| Auth | Email/password and Google sign-in are free | You plus your visitors. |
 | Cloudinary | Free plan with monthly credits | Images are resized/compressed on delivery (`f_auto,q_auto,w_400`). |
 
 Firestore documents max out at 1 MiB, roughly 700-900 movies per language+section. The admin **Dashboard** shows
@@ -45,10 +61,10 @@ Demo mode keeps data in your browser. Go to `/admin`, sign in with any email and
 1. https://console.firebase.google.com → **Add project** (Analytics optional). Do **not** upgrade the plan.
 2. **Build → Firestore Database → Create database** → location **asia-south1 (Mumbai)** (cannot be changed later)
    → **Start in production mode**.
-3. **Build → Authentication → Get started → Sign-in method → Email/Password → Enable** (leave "Email link" off).
+3. **Build → Authentication → Get started → Sign-in method**: enable **Email/Password** (leave "Email link" off) and, optionally, **Google** (choose a support email). Google sign-in lets visitors join with one tap.
 4. **Authentication → Users → Add user**: your email and a long, unique password.
    Copy the new user's **User UID**.
-5. **Authentication → Settings → User actions**: untick **Enable create (sign-up)** so nobody else can register.
+5. **Authentication → Settings → User actions**: keep **Enable create (sign-up)** **ON**, because visitors register their own accounts. (Your admin rights come from your UID in the rules, not from sign-ups being closed.)
 6. **Project settings (gear) → General → Your apps → Web `</>`** → register an app (skip "Firebase Hosting" here).
    Copy the `firebaseConfig` values.
 7. **Authentication → Settings → Authorized domains**: `localhost` and `<project>.web.app` are there by default.
@@ -94,13 +110,16 @@ Your site is live at `https://<project-id>.web.app`; admin login at `https://<pr
 
 ## 6. First run in production
 1. Open the admin URL, sign in, and import `cinevault-sample.json` (or add movies one by one). Check the Dashboard.
+   The import page accepts drag-and-drop of several files at once, pasted JSON text, a single movie object, an array, or `{ "movies": [] }`, and warns about duplicates before anything is written.
 2. Add posters in the movie form with **Upload** (Cloudinary) or paste any https image URL.
 3. Open the public site in a private window: the movies appear.
 
 ## 7. Production-ready checklist
 - [ ] `firestore.rules` deployed with **your real UID** (Firebase console → Firestore → Rules → **Rules Playground**:
       an unauthenticated *write* to `catalogue/test` must be **denied**; a *read* must be **allowed**).
-- [ ] Authentication: only your user exists; **sign-up disabled**; strong password.
+- [ ] Authentication: Email/Password (and optionally Google) enabled; **your admin account has a long unique password**.
+- [ ] Rules Playground: a *signed-in non-admin* user **cannot write** `catalogue/test` or `meta/catalogue`, but **can** write their own `users/<their uid>`.
+- [ ] Create a test visitor account: sign in, favourite a movie, sign out and in again on another browser: the favourite is there. Rate a movie: the Viewers badge appears.
 - [ ] `.env` is not in git; `VITE_DEMO=false`; no Cloudinary secret anywhere.
 - [ ] Cloudinary preset is **unsigned + restricted** (formats, folder, size).
 - [ ] `npm test` and `npm run build` pass; deployed with `firebase deploy --only hosting`.
@@ -111,8 +130,9 @@ Your site is live at `https://<project-id>.web.app`; admin login at `https://<pr
 - [ ] Optional: connect a custom domain (Hosting → Add custom domain) and add it to Auth → Authorized domains.
 
 ## 8. Day-to-day
-- **Add/edit/delete**: admin → Movies. **Bulk**: Import / Export (validated before anything is written;
-  *Merge* updates by id, *Replace* swaps the whole catalogue).
+- **Add/edit/delete**: admin → Movies. **Bulk**: Import / Export: drag and drop several files, or paste JSON. Everything is validated
+  and checked for duplicates (same id, or same title + year under a different id) **before** anything is written, so you can import
+  only the new movies or knowingly overwrite. *Merge* adds/updates by id; *Replace* swaps the whole catalogue.
 - **After each change** the catalogue version increases; visitors pick up changes on their next visit.
 - **Backups**: Export all movies as JSON regularly. It re-imports as-is.
 - **Usage**: Firebase console → Firestore → Usage. On Spark, going over a daily limit pauses the feature until it
@@ -158,7 +178,11 @@ tests/          npm test
 - **"Setup needed" screen**: a `VITE_*` value is empty in `.env`. Restart `npm run dev` after editing `.env`.
 - **"Missing or insufficient permissions" when saving**: `firestore.rules` still has the placeholder UID, was not
   deployed, or `VITE_ADMIN_UID` is a different user than the one you signed in with.
-- **Login says wrong password**: the user must exist under Authentication → Users (sign-up is off by design).
+- **Login says wrong password**: check the email/password, or use **Forgot password?**. Admin accounts are created in Authentication → Users.
+- **"This sign-in method is not enabled"**: enable Email/Password (and Google) under Authentication → Sign-in method.
+- **Google popup blocked/closed**: allow popups for the site; add your domain under Authentication → Settings → Authorized domains.
+- **Rating fails with a permission error**: redeploy `firestore.rules` (`firebase deploy --only firestore:rules`). The ratings rules need the latest version.
+- **A visitor's lists did not sync**: they sync after sign-in and 1.5 s after each change; check the browser is online. Lists always stay on the device as a copy.
 - **Images won't upload**: check the cloud name and preset name, and that the preset is *Unsigned*.
 - **Trailer error 153 in development**: use `http://localhost:5173` (not a `file://` page).
 - **Old data after an update**: the browser caches the catalogue by version; it refreshes when you save in admin.

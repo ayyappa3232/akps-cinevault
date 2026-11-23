@@ -1,20 +1,28 @@
 /**
- * The ONE place the UI talks to a backend. Every function loads the right implementation on first use,
+ * The ONE place the UI talks to a backend. Each function loads the right implementation on first use,
  * so Firebase code is only downloaded when needed and demo mode never touches Firebase.
  *
- *   loadCatalogue({force}) -> { version, movies }
- *   writeShards(changes)   -> void          (admin only; enforced by Firestore rules)
- *   login / logout / onAuth
+ *   catalogue : loadCatalogue({force}) · writeShards(changes)                 (writes: admin only, by rules)
+ *   auth      : login · register · loginGoogle · resetPassword · logout · onAuth
+ *   visitor   : loadUserData(uid) · saveUserLists(uid, lists) · loadRating(movieId) · saveRating(uid, movieId, rating, review)
  */
 import { env } from "../config/env";
 
 const impl = () => (env.demo ? import("./demoService") : import("./firebaseService"));
+const call = (name) => async (...args) => (await impl())[name](...args);
 
 export const service = {
-  loadCatalogue: async (options) => (await impl()).loadCatalogue(options),
-  writeShards: async (changes) => (await impl()).writeShards(changes),
-  login: async (email, password) => (await impl()).login(email, password),
-  logout: async () => (await impl()).logout(),
+  loadCatalogue: call("loadCatalogue"),
+  writeShards: call("writeShards"),
+  login: call("login"),
+  register: call("register"),
+  loginGoogle: call("loginGoogle"),
+  resetPassword: call("resetPassword"),
+  logout: call("logout"),
   /** Resolves to an unsubscribe function. */
-  onAuth: async (callback) => (await impl()).onAuth(callback),
+  onAuth: call("onAuth"),
+  loadUserData: call("loadUserData"),
+  saveUserLists: call("saveUserLists"),
+  loadRating: call("loadRating"),
+  saveRating: call("saveRating"),
 };

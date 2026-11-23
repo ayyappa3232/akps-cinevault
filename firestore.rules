@@ -1,18 +1,22 @@
 rules_version = '2';
 
 // CineVault security rules.
-//   Everyone can READ the catalogue (the site is public).
-//   Only YOU can WRITE, identified by your Firebase Auth user id (UID).
-// Replace REPLACE_WITH_YOUR_ADMIN_UID below (Firebase console → Authentication → Users → "User UID"),
-// then deploy:  firebase deploy --only firestore:rules
+//
+//   catalogue / meta : EVERYONE can read. Only YOU (the admin UID) can write.
+//   users/<uid>      : a signed-in visitor can read and write ONLY their own document (lists + ratings).
+//   ratings/<movie>  : EVERYONE can read the community average. A signed-in visitor can change it only by exactly
+//                      the amount their own rating changed in the same transaction, so averages cannot be faked.
+//
+// Replace REPLACE_WITH_YOUR_ADMIN_UID (Firebase console -> Authentication -> Users -> "User UID"), then:
+//   firebase deploy --only firestore:rules
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function isAdmin() {
-      return request.auth != null && request.auth.uid == 'XRCqHBQaTmSJf8SaWhdhmNQOd2z2';
-    }
+    function isSignedIn() { return request.auth != null; }
+    function isAdmin() { return isSignedIn() && request.auth.uid == 'XRCqHBQaTmSJf8SaWhdhmNQOd2z2'; }
+    function isOwner(uid) { return isSignedIn() && request.auth.uid == uid; }
 
-    // One document per section + language, e.g. past__telugu
+    // ---------- movie catalogue (admin writes) ----------
     match /catalogue/{shardId} {
       allow read: if true;
       allow create, update: if isAdmin()
@@ -21,11 +25,48 @@ service cloud.firestore {
         && request.resource.data.movies.size() <= 2000;
       allow delete: if isAdmin();
     }
-
-    // Version counter used by visitors' browsers to know when to refresh their cached copy
     match /meta/catalogue {
       allow read: if true;
       allow write: if isAdmin();
+    }
+
+    // ---------- a visitor's own lists and reviews ----------
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['watchlist', 'watched', 'favs', 'reviews', 'updatedAt'])
+        && request.resource.data.get('watchlist', []) is list && request.resource.data.get('watchlist', []).size() <= 2000
+        && request.resource.data.get('watched', []) is list && request.resource.data.get('watched', []).size() <= 2000
+        && request.resource.data.get('favs', []) is list && request.resource.data.get('favs', []).size() <= 2000
+        && request.resource.data.get('reviews', {}) is map && request.resource.data.get('reviews', {}).size() <= 2000;
+    }
+
+    // ---------- community ratings ----------
+    function userPath() { return /databases/$(database)/documents/users/$(request.auth.uid); }
+
+    // This user's rating for the movie BEFORE and AFTER the write (0 = none). getAfter() sees the same transaction.
+    function ratingBefore(movieId) {
+      return (exists(userPath()) && (movieId in get(userPath()).data.get('reviews', {})))
+        ? get(userPath()).data.reviews[movieId].rating : 0;
+    }
+    function ratingAfter(movieId) {
+      return (movieId in getAfter(userPath()).data.get('reviews', {}))
+        ? getAfter(userPath()).data.reviews[movieId].rating : 0;
+    }
+    function validDelta(movieId) {
+      let before = ratingBefore(movieId);
+      let after = ratingAfter(movieId);
+      let previous = resource == null ? {'sum': 0, 'count': 0} : resource.data;
+      return before >= 0 && before <= 5 && after >= 0 && after <= 5
+        && request.resource.data.sum == previous.sum + after - before
+        && request.resource.data.count == previous.count + (after > 0 ? 1 : 0) - (before > 0 ? 1 : 0);
+    }
+
+    match /ratings/{movieId} {
+      allow read: if true;
+      allow create, update: if isSignedIn()
+        && request.resource.data.keys().hasOnly(['sum', 'count'])
+        && validDelta(movieId);
     }
 
     // Everything else is closed.

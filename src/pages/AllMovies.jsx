@@ -13,7 +13,7 @@ export default function AllMovies() {
   return (
     <>
       <h1>All Movies</h1>
-      <FilterPanel />
+      <FilterPanel count={results.length} />
       <p className="mut">{results.length} movie{results.length === 1 ? "" : "s"}</p>
       <Grid movies={results} empty="No movies match. Try clearing the filters." />
     </>

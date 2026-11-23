@@ -3,10 +3,11 @@ import catalogue from "./catalogueSlice";
 import auth from "./authSlice";
 import user, { USER_KEY } from "./userSlice";
 import ui from "./uiSlice";
+import { startSync } from "./sync";
 
 export const store = configureStore({ reducer: { catalogue, auth, user, ui } });
 
-// Persist the visitor's personal lists whenever they change.
+// 1. Keep the visitor's lists on this device (works signed out, and as an offline copy when signed in).
 let lastUser = store.getState().user;
 store.subscribe(() => {
   const next = store.getState().user;
@@ -18,3 +19,6 @@ store.subscribe(() => {
     /* storage full or blocked */
   }
 });
+
+// 2. When signed in, mirror lists to the account (see sync.js).
+startSync(store);

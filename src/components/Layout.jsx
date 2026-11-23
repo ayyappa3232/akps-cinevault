@@ -2,6 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { fetchCatalogue } from "../store/catalogueSlice";
+import { setUser } from "../store/authSlice";
+import { service } from "../services";
+import AccountButton from "./AccountButton";
+import AuthModal from "./AuthModal";
 import { setFilter } from "../store/uiSlice";
 import { useMovieDialog } from "../hooks/useMovieDialog";
 import { missingEnv } from "../config/env";
@@ -64,6 +68,13 @@ function Shell() {
   useEffect(() => { if (status === "idle") dispatch(fetchCatalogue()); }, [status, dispatch]);
   useEffect(() => { setDrawer(false); window.scrollTo(0, 0); }, [pathname]);
 
+  // Follow the sign-in state (visitor or admin). The auth code loads after the first paint.
+  useEffect(() => {
+    let off;
+    service.onAuth((u) => dispatch(setUser(u))).then((unsubscribe) => (off = unsubscribe)).catch(() => {});
+    return () => off && off();
+  }, [dispatch]);
+
   // Keyboard shortcuts: "/" focuses search, "r" opens a random movie.
   const { open } = useMovieDialog();
   useEffect(() => {
@@ -88,6 +99,7 @@ function Shell() {
         <Link to="/" className="brand">CINE<b>VAULT</b></Link>
         <input id="gsearch" ref={search} type="search" placeholder="Search movies  ( / )" aria-label="Search movies" value={q} onChange={(e) => onSearch(e.target.value)} />
         <span className={`net ${online ? "" : "off"}`} role="status">{online ? "Online" : "Offline"}</span>
+        <AccountButton />
       </header>
       <nav id="nav" className={drawer ? "open" : ""} aria-label="Main">
         {NAV.map(([to, label, icon]) => (
@@ -118,6 +130,7 @@ function Shell() {
       </main>
       {openId && status === "ready" && <MovieDialog id={openId} />}
       <CompareBar />
+      <AuthModal />
       <Toast />
     </>
   );
