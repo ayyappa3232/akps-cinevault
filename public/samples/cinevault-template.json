@@ -1,0 +1,57 @@
+[
+  {
+    "_note": "Template: copy this object once per movie. Delete lines you do not need. Keys starting with _ are ignored on import.",
+    "section": "past",
+    "id": "title-year",
+    "title": "Title",
+    "original": "",
+    "year": 2000,
+    "lang": "Telugu",
+    "category": "Indian",
+    "genres": [
+      "Drama"
+    ],
+    "duration": 150,
+    "country": "India",
+    "director": "",
+    "cast": [
+      "",
+      ""
+    ],
+    "imdb": 7.5,
+    "synopsis": "Short, spoiler-free description.",
+    "why": "Why this is worth watching.",
+    "poster": "https://res.cloudinary.com/YOUR_CLOUD/image/upload/v1/cinevault/title-year.jpg",
+    "backdrop": "",
+    "trailer": "",
+    "ott": [
+      {
+        "p": "Netflix",
+        "s": "unverified"
+      }
+    ],
+    "status": "released",
+    "releaseDate": "",
+    "parentGuide": {
+      "children": "with-parental-guidance",
+      "age": "13+",
+      "reason": "",
+      "concerns": []
+    },
+    "learning": [
+      "What viewers learn"
+    ],
+    "watchFor": [
+      "Storytelling",
+      "Acting"
+    ],
+    "historicalImportance": "",
+    "featured": false,
+    "must": false,
+    "gem": false,
+    "trending": false,
+    "collections": [],
+    "similar": [],
+    "added": "2026-11-21"
+  }
+]

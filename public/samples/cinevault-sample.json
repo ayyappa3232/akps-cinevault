@@ -1,0 +1,1006 @@
+[
+  {
+    "section": "past",
+    "id": "shawshank-1994",
+    "title": "The Shawshank Redemption",
+    "year": 1994,
+    "imdb": 9.3,
+    "lang": "English",
+    "genres": [
+      "Drama"
+    ],
+    "duration": 142,
+    "country": "USA",
+    "director": "Frank Darabont",
+    "cast": [
+      "Tim Robbins",
+      "Morgan Freeman"
+    ],
+    "synopsis": "A banker convicted of murder forms a lifelong friendship in prison while planning his escape.",
+    "why": "A near-perfect story of hope and patience.",
+    "ott": [
+      {
+        "p": "Netflix",
+        "s": "unverified"
+      }
+    ],
+    "trailer": "6hB3S9bIaco",
+    "category": "Hollywood",
+    "featured": true,
+    "must": true,
+    "gem": false,
+    "trending": false,
+    "collections": [
+      "Crime & Justice"
+    ],
+    "similar": [
+      "inception-2010"
+    ],
+    "parentGuide": {
+      "children": "with-parental-guidance",
+      "age": "15+",
+      "reason": "Prison violence, an assault and strong language.",
+      "concerns": [
+        "Violence",
+        "Language",
+        "Mature themes"
+      ]
+    },
+    "learning": [
+      "Hope and patience",
+      "How institutions can fail people",
+      "The value of friendship"
+    ],
+    "watchFor": [
+      "Screenplay",
+      "Performances",
+      "Narration"
+    ],
+    "historicalImportance": "Modest at the box office on release, it grew into one of the most loved films through television and home video.",
+    "added": "2026-01-01"
+  },
+  {
+    "section": "past",
+    "id": "spiderverse-2018",
+    "title": "Spider-Man: Into the Spider-Verse",
+    "year": 2018,
+    "imdb": 8.4,
+    "lang": "English",
+    "genres": [
+      "Animation",
+      "Action"
+    ],
+    "duration": 117,
+    "country": "USA",
+    "director": "Bob Persichetti",
+    "cast": [],
+    "synopsis": "Miles Morales meets other Spider-people from across the multiverse.",
+    "why": "Visually unlike anything else.",
+    "ott": [
+      {
+        "p": "Netflix",
+        "s": "unverified"
+      }
+    ],
+    "category": "Animation",
+    "featured": false,
+    "must": false,
+    "gem": false,
+    "trending": true,
+    "collections": [],
+    "similar": [],
+    "parentGuide": {
+      "children": "safe",
+      "age": "7+",
+      "reason": "Comic-book action with mild peril.",
+      "concerns": [
+        "Action violence"
+      ]
+    },
+    "learning": [
+      "Responsibility",
+      "Anyone can be a hero"
+    ],
+    "watchFor": [
+      "Animation style",
+      "Soundtrack"
+    ],
+    "historicalImportance": "Won the Academy Award for Best Animated Feature.",
+    "added": "2026-01-01"
+  },
+  {
+    "section": "past",
+    "year": 1972,
+    "lang": "English",
+    "category": "Hollywood",
+    "country": "USA",
+    "ott": [],
+    "featured": false,
+    "must": true,
+    "gem": false,
+    "trending": false,
+    "collections": [
+      "Crime & Justice"
+    ],
+    "similar": [],
+    "id": "the-godfather-1972",
+    "title": "The Godfather",
+    "genres": [
+      "Crime",
+      "Drama"
+    ],
+    "imdb": 9.2,
+    "duration": 175,
+    "director": "Francis Ford Coppola",
+    "cast": [
+      "Marlon Brando",
+      "Al Pacino",
+      "James Caan",
+      "Robert Duvall"
+    ],
+    "synopsis": "The ageing head of a crime family hands control to his reluctant youngest son.",
+    "why": "A masterclass in storytelling, acting and tone.",
+    "parentGuide": {
+      "children": "not-recommended",
+      "age": "16+",
+      "reason": "Strong violence and crime.",
+      "concerns": [
+        "Violence",
+        "Crime"
+      ]
+    },
+    "learning": [
+      "Power and its price",
+      "Family loyalty"
+    ],
+    "watchFor": [
+      "Performances",
+      "Cinematography",
+      "Screenplay"
+    ],
+    "historicalImportance": "Won the Academy Award for Best Picture and reshaped the crime genre.",
+    "added": "2026-01-01"
+  },
+  {
+    "section": "past",
+    "year": 1942,
+    "lang": "English",
+    "category": "Hollywood",
+    "country": "USA",
+    "ott": [],
+    "featured": false,
+    "must": true,
+    "gem": false,
+    "trending": false,
+    "collections": [],
+    "similar": [],
+    "id": "casablanca-1942",
+    "title": "Casablanca",
+    "genres": [
+      "Romance",
+      "Drama"
+    ],
+    "imdb": 8.5,
+    "duration": 102,
+    "director": "Michael Curtiz",
+    "cast": [
+      "Humphrey Bogart",
+      "Ingrid Bergman",
+      "Paul Henreid"
+    ],
+    "synopsis": "A cynical nightclub owner in wartime Morocco must choose between love and doing the right thing.",
+    "why": "Endlessly quotable and quietly moving.",
+    "parentGuide": {
+      "children": "safe",
+      "age": "10+",
+      "reason": "Wartime drama with mild violence and romance.",
+      "concerns": [
+        "Mild violence"
+      ]
+    },
+    "learning": [
+      "Sacrifice for a greater cause",
+      "Moral courage"
+    ],
+    "watchFor": [
+      "Dialogue",
+      "Performances"
+    ],
+    "historicalImportance": "Won the Academy Award for Best Picture.",
+    "added": "2026-01-01"
+  },
+  {
+    "section": "past",
+    "id": "3-idiots-2009",
+    "title": "3 Idiots",
+    "year": 2009,
+    "imdb": 8.4,
+    "lang": "Hindi",
+    "genres": [
+      "Comedy",
+      "Drama"
+    ],
+    "duration": 170,
+    "country": "India",
+    "director": "Rajkumar Hirani",
+    "cast": [
+      "Aamir Khan",
+      "R. Madhavan",
+      "Sharman Joshi"
+    ],
+    "synopsis": "Three engineering students challenge a system built on pressure and rote learning.",
+    "why": "Funny, warm and genuinely moving.",
+    "ott": [
+      {
+        "p": "Netflix",
+        "s": "unverified"
+      }
+    ],
+    "category": "Indian",
+    "featured": false,
+    "must": true,
+    "gem": false,
+    "trending": false,
+    "collections": [
+      "Feel-good Classics"
+    ],
+    "similar": [],
+    "parentGuide": {
+      "children": "with-parental-guidance",
+      "age": "13+",
+      "reason": "Academic-pressure themes, a suicide scene and some crude humour.",
+      "concerns": [
+        "Suicide theme",
+        "Crude humour"
+      ]
+    },
+    "learning": [
+      "Follow curiosity, not just marks",
+      "The cost of pressure",
+      "Friendship"
+    ],
+    "watchFor": [
+      "Comedy",
+      "Screenplay",
+      "Message"
+    ],
+    "added": "2026-01-01"
+  },
+  {
+    "section": "past",
+    "year": 1957,
+    "lang": "Hindi",
+    "category": "Indian",
+    "country": "India",
+    "ott": [],
+    "featured": false,
+    "must": true,
+    "gem": false,
+    "trending": false,
+    "collections": [],
+    "similar": [],
+    "id": "mother-india-1957",
+    "title": "Mother India",
+    "genres": [
+      "Drama"
+    ],
+    "duration": 172,
+    "director": "Mehboob Khan",
+    "cast": [
+      "Nargis",
+      "Sunil Dutt",
+      "Rajendra Kumar",
+      "Raaj Kumar"
+    ],
+    "synopsis": "A village woman holds her family together through poverty and hardship.",
+    "why": "A defining performance and a landmark of Indian cinema.",
+    "parentGuide": {
+      "children": "with-parental-guidance",
+      "age": "10+",
+      "reason": "Hardship and some intense scenes.",
+      "concerns": [
+        "Intense scenes"
+      ]
+    },
+    "learning": [
+      "Perseverance",
+      "Sacrifice and moral choices"
+    ],
+    "watchFor": [
+      "Nargis’s performance",
+      "Cinematography"
+    ],
+    "historicalImportance": "Nominated for the Academy Award for Best Foreign Language Film.",
+    "added": "2026-01-01"
+  },
+  {
+    "section": "past",
+    "year": 2007,
+    "lang": "Hindi",
+    "category": "Indian",
+    "country": "India",
+    "ott": [],
+    "featured": false,
+    "must": true,
+    "gem": false,
+    "trending": false,
+    "collections": [
+      "Feel-good Classics"
+    ],
+    "similar": [],
+    "id": "taare-zameen-par-2007",
+    "title": "Taare Zameen Par",
+    "genres": [
+      "Drama",
+      "Family"
+    ],
+    "imdb": 8.3,
+    "duration": 165,
+    "director": "Aamir Khan",
+    "cast": [
+      "Darsheel Safary",
+      "Aamir Khan",
+      "Tisca Chopra"
+    ],
+    "synopsis": "A teacher helps a struggling child discover that his difficulties come from dyslexia.",
+    "why": "A compassionate film every parent and teacher should see.",
+    "parentGuide": {
+      "children": "safe",
+      "age": "7+",
+      "reason": "Emotional scenes about a child struggling at school.",
+      "concerns": [
+        "Emotional themes"
+      ]
+    },
+    "learning": [
+      "Understanding learning differences",
+      "Patience in teaching",
+      "Every child learns differently"
+    ],
+    "watchFor": [
+      "Darsheel Safary’s performance",
+      "Music",
+      "Animation sequences"
+    ],
+    "added": "2026-01-01"
+  },
+  {
+    "section": "past",
+    "id": "spirited-away-2001",
+    "title": "Spirited Away",
+    "original": "千と千尋の神隠し",
+    "year": 2001,
+    "imdb": 8.6,
+    "lang": "Japanese",
+    "genres": [
+      "Animation",
+      "Fantasy"
+    ],
+    "duration": 125,
+    "country": "Japan",
+    "director": "Hayao Miyazaki",
+    "cast": [],
+    "synopsis": "A girl wanders into a spirit world and must work to free her parents.",
+    "why": "Rewatchable, imaginative and emotionally rich.",
+    "ott": [
+      {
+        "p": "Netflix",
+        "s": "unverified"
+      }
+    ],
+    "category": "Japanese",
+    "featured": false,
+    "must": true,
+    "gem": false,
+    "trending": false,
+    "collections": [
+      "Feel-good Classics"
+    ],
+    "similar": [],
+    "parentGuide": {
+      "children": "safe",
+      "age": "7+",
+      "reason": "Fantasy adventure with some scary creatures and mild peril.",
+      "concerns": [
+        "Frightening creatures"
+      ]
+    },
+    "learning": [
+      "Courage in unfamiliar places",
+      "Greed and its cost",
+      "Growing up"
+    ],
+    "watchFor": [
+      "Hand-drawn animation",
+      "Music",
+      "World-building"
+    ],
+    "historicalImportance": "Won the Academy Award for Best Animated Feature.",
+    "added": "2026-01-01"
+  },
+  {
+    "section": "past",
+    "id": "parasite-2019",
+    "title": "Parasite",
+    "original": "기생충",
+    "year": 2019,
+    "imdb": 8.5,
+    "lang": "Korean",
+    "genres": [
+      "Thriller",
+      "Drama"
+    ],
+    "duration": 132,
+    "country": "South Korea",
+    "director": "Bong Joon-ho",
+    "cast": [
+      "Song Kang-ho",
+      "Choi Woo-shik"
+    ],
+    "synopsis": "A poor family schemes its way into the lives of a wealthy household.",
+    "why": "Sharp class satire that keeps changing shape.",
+    "ott": [
+      {
+        "p": "Amazon Prime Video",
+        "s": "unverified"
+      }
+    ],
+    "trailer": "5xH0HfJHsaY",
+    "category": "Korean",
+    "featured": true,
+    "must": true,
+    "gem": false,
+    "trending": true,
+    "collections": [
+      "World Cinema Essentials"
+    ],
+    "similar": [],
+    "parentGuide": {
+      "children": "not-recommended",
+      "age": "16+",
+      "reason": "Violence, sexual content and disturbing scenes.",
+      "concerns": [
+        "Violence",
+        "Sexual content",
+        "Mature themes"
+      ]
+    },
+    "learning": [
+      "How class inequality shapes lives",
+      "Ambition versus morality"
+    ],
+    "watchFor": [
+      "Direction",
+      "Production design",
+      "Genre-blending"
+    ],
+    "historicalImportance": "First non-English-language film to win the Academy Award for Best Picture.",
+    "added": "2026-01-01"
+  },
+  {
+    "section": "past",
+    "id": "drishyam-2013",
+    "title": "Drishyam",
+    "year": 2013,
+    "imdb": 8.2,
+    "lang": "Malayalam",
+    "genres": [
+      "Thriller",
+      "Crime",
+      "Drama"
+    ],
+    "duration": 160,
+    "country": "India",
+    "director": "Jeethu Joseph",
+    "cast": [
+      "Mohanlal",
+      "Meena"
+    ],
+    "synopsis": "A cable operator protects his family after an incident that draws police attention.",
+    "why": "A patient, clever thriller built on ordinary life.",
+    "ott": [
+      {
+        "p": "Amazon Prime Video",
+        "s": "unverified"
+      }
+    ],
+    "category": "Indian",
+    "featured": true,
+    "must": true,
+    "gem": false,
+    "trending": false,
+    "collections": [
+      "Crime & Justice"
+    ],
+    "similar": [],
+    "parentGuide": {
+      "children": "with-parental-guidance",
+      "age": "13+",
+      "reason": "Crime, police interrogation and tense scenes.",
+      "concerns": [
+        "Crime",
+        "Violence"
+      ]
+    },
+    "learning": [
+      "Presence of mind",
+      "Family bonds",
+      "Consequences of choices"
+    ],
+    "watchFor": [
+      "Screenplay",
+      "Mohanlal’s performance"
+    ],
+    "historicalImportance": "A landmark Malayalam thriller that was remade in several other languages.",
+    "added": "2026-01-01"
+  },
+  {
+    "section": "past",
+    "id": "nayakan-1987",
+    "title": "Nayakan",
+    "year": 1987,
+    "imdb": 8.6,
+    "lang": "Tamil",
+    "genres": [
+      "Crime",
+      "Drama"
+    ],
+    "duration": 145,
+    "country": "India",
+    "director": "Mani Ratnam",
+    "cast": [
+      "Kamal Haasan"
+    ],
+    "synopsis": "A boy's rise from the Mumbai slums to a respected don.",
+    "why": "Landmark Indian gangster drama.",
+    "ott": [
+      {
+        "p": "Amazon Prime Video",
+        "s": "unverified"
+      }
+    ],
+    "category": "Indian",
+    "featured": false,
+    "must": true,
+    "gem": false,
+    "trending": false,
+    "collections": [
+      "Crime & Justice"
+    ],
+    "similar": [],
+    "parentGuide": {
+      "children": "not-recommended",
+      "age": "16+",
+      "reason": "Gangster violence and mature themes.",
+      "concerns": [
+        "Violence",
+        "Crime"
+      ]
+    },
+    "learning": [
+      "How circumstances shape a person",
+      "Power and responsibility"
+    ],
+    "watchFor": [
+      "Kamal Haasan’s performance",
+      "Cinematography",
+      "Mani Ratnam’s direction"
+    ],
+    "historicalImportance": "Included in TIME’s 2005 list of the 100 greatest films.",
+    "added": "2026-01-01"
+  },
+  {
+    "section": "past",
+    "id": "jai-bhim-2021",
+    "title": "Jai Bhim",
+    "year": 2021,
+    "imdb": 8.7,
+    "lang": "Tamil",
+    "genres": [
+      "Drama",
+      "Crime"
+    ],
+    "duration": 164,
+    "country": "India",
+    "director": "T. J. Gnanavel",
+    "cast": [
+      "Suriya",
+      "Lijomol Jose"
+    ],
+    "synopsis": "A lawyer fights for justice after a tribal man is taken into custody.",
+    "why": "A powerful, grounded courtroom drama.",
+    "ott": [
+      {
+        "p": "Amazon Prime Video",
+        "s": "unverified"
+      }
+    ],
+    "category": "Indian",
+    "featured": false,
+    "must": true,
+    "gem": false,
+    "trending": false,
+    "collections": [
+      "Crime & Justice"
+    ],
+    "similar": [],
+    "parentGuide": {
+      "children": "with-parental-guidance",
+      "age": "16+",
+      "reason": "Custodial violence and distressing scenes.",
+      "concerns": [
+        "Violence",
+        "Distressing scenes"
+      ]
+    },
+    "learning": [
+      "The rule of law",
+      "Rights of marginalised communities",
+      "Persistence in seeking justice"
+    ],
+    "watchFor": [
+      "Courtroom drama",
+      "Performances"
+    ],
+    "historicalImportance": "Inspired by a real legal case from India.",
+    "added": "2026-01-01"
+  },
+  {
+    "section": "past",
+    "year": 1957,
+    "lang": "Telugu",
+    "category": "Indian",
+    "country": "India",
+    "ott": [],
+    "featured": false,
+    "must": true,
+    "gem": false,
+    "trending": false,
+    "collections": [
+      "Feel-good Classics"
+    ],
+    "similar": [],
+    "id": "mayabazar-1957",
+    "title": "Mayabazar",
+    "genres": [
+      "Fantasy",
+      "Mythology"
+    ],
+    "director": "K. V. Reddy",
+    "cast": [
+      "N. T. Rama Rao",
+      "A. Nageswara Rao",
+      "Savitri",
+      "S. V. Ranga Rao"
+    ],
+    "synopsis": "Drawing on the Mahabharata, Ghatotkacha uses magic to unite Abhimanyu and Sasirekha.",
+    "why": "A joyful, inventive classic that still delights audiences of every age.",
+    "parentGuide": {
+      "children": "safe",
+      "age": "5+",
+      "reason": "Mythological fantasy with gentle comedy.",
+      "concerns": [
+        "Mild fantasy peril"
+      ]
+    },
+    "learning": [
+      "Loyalty and family duty",
+      "Cleverness over force"
+    ],
+    "watchFor": [
+      "Pioneering special effects",
+      "Music",
+      "Performances"
+    ],
+    "historicalImportance": "Celebrated for its pioneering effects; a colourised version was re-released in 2010.",
+    "added": "2026-01-01"
+  },
+  {
+    "section": "past",
+    "year": 1980,
+    "lang": "Telugu",
+    "category": "Indian",
+    "country": "India",
+    "ott": [],
+    "featured": false,
+    "must": true,
+    "gem": false,
+    "trending": false,
+    "collections": [],
+    "similar": [],
+    "id": "sankarabharanam-1980",
+    "title": "Sankarabharanam",
+    "genres": [
+      "Drama",
+      "Musical"
+    ],
+    "director": "K. Viswanath",
+    "cast": [
+      "J. V. Somayajulu",
+      "Manju Bhargavi"
+    ],
+    "synopsis": "A devoted classical musician watches his art fade beside film music and finds an unlikely successor.",
+    "why": "A heartfelt celebration of classical music and cultural pride.",
+    "parentGuide": {
+      "children": "safe",
+      "age": "7+",
+      "reason": "Gentle family drama.",
+      "concerns": []
+    },
+    "learning": [
+      "Respect for tradition",
+      "Dedication to craft",
+      "Keeping art alive"
+    ],
+    "watchFor": [
+      "Music",
+      "Performances",
+      "K. Viswanath’s direction"
+    ],
+    "historicalImportance": "Won several National Film Awards, including for its music, and revived interest in classical music.",
+    "added": "2026-01-01"
+  },
+  {
+    "section": "past",
+    "year": 2018,
+    "lang": "Telugu",
+    "category": "Indian",
+    "country": "India",
+    "ott": [],
+    "featured": false,
+    "must": true,
+    "gem": false,
+    "trending": false,
+    "collections": [],
+    "similar": [],
+    "id": "mahanati-2018",
+    "title": "Mahanati",
+    "genres": [
+      "Biography",
+      "Drama"
+    ],
+    "imdb": 8.4,
+    "duration": 177,
+    "director": "Nag Ashwin",
+    "cast": [
+      "Keerthy Suresh",
+      "Dulquer Salmaan",
+      "Samantha Ruth Prabhu"
+    ],
+    "synopsis": "The life of actress Savitri, from her rise in film to her later struggles.",
+    "why": "A moving biopic with a National Award-winning lead performance.",
+    "parentGuide": {
+      "children": "with-parental-guidance",
+      "age": "13+",
+      "reason": "Emotional themes including addiction and loss.",
+      "concerns": [
+        "Alcohol",
+        "Emotional themes"
+      ]
+    },
+    "learning": [
+      "Fame and its cost",
+      "Generosity and resilience"
+    ],
+    "watchFor": [
+      "Keerthy Suresh’s performance",
+      "Period detail"
+    ],
+    "added": "2026-01-01"
+  },
+  {
+    "section": "past",
+    "year": 2015,
+    "lang": "Telugu",
+    "category": "Indian",
+    "country": "India",
+    "ott": [],
+    "featured": false,
+    "must": false,
+    "gem": false,
+    "trending": true,
+    "collections": [],
+    "similar": [],
+    "id": "baahubali-the-beginning-2015",
+    "title": "Baahubali: The Beginning",
+    "genres": [
+      "Action",
+      "Drama"
+    ],
+    "imdb": 8,
+    "duration": 159,
+    "director": "S. S. Rajamouli",
+    "cast": [
+      "Prabhas",
+      "Rana Daggubati",
+      "Anushka Shetty",
+      "Tamannaah"
+    ],
+    "synopsis": "A young man discovers his royal heritage and sets out to reclaim a kingdom.",
+    "why": "Epic-scale storytelling that took Telugu cinema to a pan-Indian audience.",
+    "parentGuide": {
+      "children": "with-parental-guidance",
+      "age": "13+",
+      "reason": "Large-scale war violence.",
+      "concerns": [
+        "War violence"
+      ]
+    },
+    "learning": [
+      "Duty and legacy",
+      "Courage"
+    ],
+    "watchFor": [
+      "Scale",
+      "Visual effects",
+      "Action design"
+    ],
+    "historicalImportance": "Won the National Film Award for Best Feature Film and helped bring Telugu cinema to a pan-Indian audience.",
+    "added": "2026-01-01"
+  },
+  {
+    "section": "past",
+    "year": 2022,
+    "lang": "Telugu",
+    "category": "Indian",
+    "country": "India",
+    "ott": [],
+    "featured": false,
+    "must": false,
+    "gem": false,
+    "trending": true,
+    "collections": [],
+    "similar": [],
+    "id": "rrr-2022",
+    "title": "RRR",
+    "era": "modern-classic",
+    "genres": [
+      "Action",
+      "Drama"
+    ],
+    "imdb": 7.8,
+    "duration": 187,
+    "director": "S. S. Rajamouli",
+    "cast": [
+      "N. T. Rama Rao Jr.",
+      "Ram Charan",
+      "Alia Bhatt",
+      "Ajay Devgn"
+    ],
+    "synopsis": "A fictional story of two revolutionaries who forge a friendship before the fight for freedom.",
+    "why": "High-energy spectacle with real emotional weight.",
+    "parentGuide": {
+      "children": "with-parental-guidance",
+      "age": "13+",
+      "reason": "Strong action violence.",
+      "concerns": [
+        "Violence"
+      ]
+    },
+    "learning": [
+      "Friendship across differences",
+      "Resistance to oppression"
+    ],
+    "watchFor": [
+      "Action choreography",
+      "Music",
+      "Performances"
+    ],
+    "historicalImportance": "“Naatu Naatu” won the Academy Award for Best Original Song.",
+    "added": "2026-01-01"
+  },
+  {
+    "section": "streaming",
+    "id": "inception-2010",
+    "title": "Inception",
+    "year": 2010,
+    "imdb": 8.8,
+    "lang": "English",
+    "genres": [
+      "Sci-Fi",
+      "Thriller"
+    ],
+    "duration": 148,
+    "country": "USA",
+    "director": "Christopher Nolan",
+    "cast": [
+      "Leonardo DiCaprio"
+    ],
+    "synopsis": "A thief who steals secrets through dreams is offered one last, impossible job.",
+    "why": "High-concept heist with huge rewatch value.",
+    "ott": [
+      {
+        "p": "Netflix",
+        "s": "unverified"
+      }
+    ],
+    "category": "Hollywood",
+    "featured": false,
+    "must": true,
+    "gem": false,
+    "trending": false,
+    "collections": [
+      "Mind-benders"
+    ],
+    "similar": [
+      "shawshank-1994"
+    ],
+    "parentGuide": {
+      "children": "with-parental-guidance",
+      "age": "13+",
+      "reason": "Intense action sequences and complex themes.",
+      "concerns": [
+        "Action violence",
+        "Complex themes"
+      ]
+    },
+    "learning": [
+      "How perception shapes reality",
+      "Grief and guilt"
+    ],
+    "watchFor": [
+      "Visual effects",
+      "Score",
+      "Layered structure"
+    ],
+    "added": "2026-01-01"
+  },
+  {
+    "section": "streaming",
+    "id": "interstellar-2014",
+    "title": "Interstellar",
+    "year": 2014,
+    "imdb": 8.7,
+    "lang": "English",
+    "genres": [
+      "Sci-Fi",
+      "Drama"
+    ],
+    "duration": 169,
+    "country": "USA",
+    "director": "Christopher Nolan",
+    "cast": [
+      "Matthew McConaughey",
+      "Anne Hathaway"
+    ],
+    "synopsis": "Explorers travel through a wormhole to find humanity a new home.",
+    "why": "Big ideas with a deeply human core.",
+    "ott": [
+      {
+        "p": "Amazon Prime Video",
+        "s": "unverified"
+      }
+    ],
+    "category": "Hollywood",
+    "featured": false,
+    "must": true,
+    "gem": false,
+    "trending": false,
+    "collections": [
+      "Mind-benders"
+    ],
+    "similar": [
+      "inception-2010"
+    ],
+    "parentGuide": {
+      "children": "with-parental-guidance",
+      "age": "12+",
+      "reason": "Intense sequences and emotional themes.",
+      "concerns": [
+        "Intense scenes",
+        "Emotional themes"
+      ]
+    },
+    "learning": [
+      "Love across time and distance",
+      "Scientific curiosity",
+      "Survival and sacrifice"
+    ],
+    "watchFor": [
+      "Score",
+      "Visual effects",
+      "Emotional core"
+    ],
+    "added": "2026-01-01"
+  }
+]

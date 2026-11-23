@@ -1,61 +1,164 @@
-# CineVault — Only the movies worth watching.
+# CineVault (React + Redux Toolkit + Firebase)
 
-Static PWA. No backend, no build step, no API keys.
+A curated movie site. **Visitors** browse for free. **Only you** can add, edit or delete movies, from a private
+admin login. Runs entirely on Firebase's free **Spark** plan, with images on Cloudinary's free plan.
 
-## Run
+```
+Visitor's browser ──read──▶ Firestore (public read)        Firebase Hosting serves the React app
+Your browser ──login──▶ Firebase Auth ──write──▶ Firestore (rules allow ONLY your UID)
+Your browser ──upload──▶ Cloudinary (poster/backdrop images; Firestore stores just the URL)
+```
 
-`python3 -m http.server 8000` → http://localhost:8000
-(Opening index.html directly works, but in-page trailers and the service worker need http/https.)
+## How "only I can edit" really works
+- **Real protection = Firestore security rules** (`firestore.rules`): writes are accepted only when
+  `request.auth.uid` equals *your* UID. Even someone who reads the site's code cannot write.
+- **Sign-ups are switched off** in Firebase Auth, and you are the only user.
+- **The admin URL** (`/<VITE_ADMIN_PATH>`) shows *only a login page* to anyone not signed in. It is not linked from
+  the public site and is marked `noindex`. Treat the secret path as a bonus, not the lock: the admin screens ship
+  in the public JavaScript (they contain no secrets).
+- Visitors' watchlists/reviews live only in their own browser (localStorage). No accounts, no cost.
 
-## Add movies — see HOW_TO_ADD_MOVIES.md
+## Free-plan (Spark) budget
+| Service | Free allowance | How this app stays inside it |
+| --- | --- | --- |
+| Firestore | 1 GiB, 50k reads/day, 20k writes/day | Movies are stored in a few documents (one per section + language, e.g. `past__telugu`). A visitor reads ~10-20 docs **once**, then caches the catalogue and only re-checks a 1-document version number (1 read). |
+| Hosting | 10 GB storage, 360 MB/day transfer | The built site is under 1 MB; images are not on Firebase. |
+| Auth | Email/password is free | One user (you). |
+| Cloudinary | Free plan with monthly credits | Images are resized/compressed on delivery (`f_auto,q_auto,w_400`). |
 
-Movies live in JSON files under `data/movies/{past,streaming,upcoming}/`. `npm run check` validates them.
+Firestore documents max out at 1 MiB, roughly 700-900 movies per language+section. The admin **Dashboard** shows
+each document's size. Firebase Storage is not used: new projects need a paid plan for it.
+**Spark has no automatic backups**, so use *Import / Export → Export* after each editing session.
 
-## Deploy (GitHub Pages)
+---
 
-Push the folder → Settings → Pages → branch `main`, root. Bump `V` in `service-worker.js` each deploy.
+## 1. Try it locally without Firebase (2 minutes)
+```bash
+npm install
+cp .env.example .env        # then set VITE_DEMO=true in .env
+npm run dev                 # http://localhost:5173
+```
+Demo mode keeps data in your browser. Go to `/admin`, sign in with any email and a 6+ character password, then
+**Import / Export → Download sample**, choose that file, and import it. Turn demo off (`VITE_DEMO=false`) for real use.
+
+## 2. Create the Firebase project (free Spark plan, no card)
+1. https://console.firebase.google.com → **Add project** (Analytics optional). Do **not** upgrade the plan.
+2. **Build → Firestore Database → Create database** → location **asia-south1 (Mumbai)** (cannot be changed later)
+   → **Start in production mode**.
+3. **Build → Authentication → Get started → Sign-in method → Email/Password → Enable** (leave "Email link" off).
+4. **Authentication → Users → Add user**: your email and a long, unique password.
+   Copy the new user's **User UID**.
+5. **Authentication → Settings → User actions**: untick **Enable create (sign-up)** so nobody else can register.
+6. **Project settings (gear) → General → Your apps → Web `</>`** → register an app (skip "Firebase Hosting" here).
+   Copy the `firebaseConfig` values.
+7. **Authentication → Settings → Authorized domains**: `localhost` and `<project>.web.app` are there by default.
+   Add your own domain later if you connect one.
+
+## 3. Cloudinary (images)
+1. Sign up free at https://cloudinary.com. Dashboard shows your **Cloud name**.
+2. **Settings → Upload → Upload presets → Add upload preset**:
+   - Signing mode: **Unsigned**
+   - Folder: `cinevault`
+   - Allowed formats: `jpg,png,webp`
+   - Incoming transformation: `c_limit,w_1600,h_1600` (caps image size)
+3. Save and copy the **preset name**.
+
+An unsigned preset lets anyone who finds its name upload into that folder (a free-plan risk, not a data risk), which is
+why the format and size limits matter. Never put your Cloudinary **API secret** in `.env`.
+
+## 4. Fill in `.env`
+```bash
+cp .env.example .env
+```
+Set the six `VITE_FIREBASE_*` values, `VITE_ADMIN_UID` (your UID), `VITE_ADMIN_PATH` (e.g. `studio-x7k2`),
+`VITE_CLOUDINARY_CLOUD_NAME`, `VITE_CLOUDINARY_UPLOAD_PRESET`, and `VITE_DEMO=false`.
+
+> `.env` keeps secrets out of **git**. Vite still bakes every `VITE_*` value into the built site, so only public values
+> belong there. Firebase web config is designed to be public; the rules are the lock.
+> Never commit `.env` (it is in `.gitignore`).
+
+## 5. Rules and deploy
+```bash
+npm install -g firebase-tools
+firebase login
+```
+1. Edit `.firebaserc`: replace `YOUR_FIREBASE_PROJECT_ID` with your project id.
+2. Edit `firestore.rules`: replace `REPLACE_WITH_YOUR_ADMIN_UID` with your UID.
+3. Publish the rules, build and deploy:
+```bash
+firebase deploy --only firestore:rules
+npm test && npm run build
+firebase deploy --only hosting
+```
+Your site is live at `https://<project-id>.web.app`; admin login at `https://<project-id>.web.app/<VITE_ADMIN_PATH>`.
+
+## 6. First run in production
+1. Open the admin URL, sign in, and import `cinevault-sample.json` (or add movies one by one). Check the Dashboard.
+2. Add posters in the movie form with **Upload** (Cloudinary) or paste any https image URL.
+3. Open the public site in a private window: the movies appear.
+
+## 7. Production-ready checklist
+- [ ] `firestore.rules` deployed with **your real UID** (Firebase console → Firestore → Rules → **Rules Playground**:
+      an unauthenticated *write* to `catalogue/test` must be **denied**; a *read* must be **allowed**).
+- [ ] Authentication: only your user exists; **sign-up disabled**; strong password.
+- [ ] `.env` is not in git; `VITE_DEMO=false`; no Cloudinary secret anywhere.
+- [ ] Cloudinary preset is **unsigned + restricted** (formats, folder, size).
+- [ ] `npm test` and `npm run build` pass; deployed with `firebase deploy --only hosting`.
+- [ ] Private window: the public site works; `/<admin path>/dashboard` redirects to the login page; wrong password
+      shows an error; correct login reaches the dashboard.
+- [ ] Add a test movie, confirm it appears on the public site, then delete it.
+- [ ] Export a backup JSON and store it somewhere safe.
+- [ ] Optional: connect a custom domain (Hosting → Add custom domain) and add it to Auth → Authorized domains.
+
+## 8. Day-to-day
+- **Add/edit/delete**: admin → Movies. **Bulk**: Import / Export (validated before anything is written;
+  *Merge* updates by id, *Replace* swaps the whole catalogue).
+- **After each change** the catalogue version increases; visitors pick up changes on their next visit.
+- **Backups**: Export all movies as JSON regularly. It re-imports as-is.
+- **Usage**: Firebase console → Firestore → Usage. On Spark, going over a daily limit pauses the feature until it
+  resets (you are never billed).
+
+## JSON format (import / export)
+An array of movies; every movie has a `section` (`past`, `streaming`, `upcoming`). Download the template or sample
+from the admin Import page (also in `public/samples/`).
+
+| Field | Required | Notes |
+| --- | --- | --- |
+| `section` | yes | `past` \| `streaming` \| `upcoming` |
+| `id` | yes | unique; letters, numbers, `-`, `_` |
+| `title`, `year`, `lang`, `category`, `genres[]`, `synopsis` | yes | `lang` and `category` must be from the app's lists (`src/config/constants.js`) |
+| `ott[]` | streaming only | `{ "p": "Netflix", "s": "verified\|unverified\|unavailable", "web": "", "app": "" }` |
+| `status` | upcoming only | `scheduled`, `post-production`, `in-production`, `announced` (default) |
+| `releaseDate` | no | `2027-03-25` |
+| `era` | no | automatic: classic ≤1989, modern-classic 1990-2019, recent, current (last 2 years), upcoming |
+| `parentGuide` | no | `{ "children": "safe\|with-parental-guidance\|not-recommended", "age": "13+", "reason": "", "concerns": [] }` |
+| `learning[]`, `watchFor[]`, `historicalImportance`, `why` | no | |
+| `imdb`, `duration`, `country`, `director`, `cast[]`, `original`, `trailer` | no | `trailer` = YouTube id or link |
+| `poster`, `backdrop` | no | https image URLs (Cloudinary or any host) |
+| `featured`, `must`, `gem`, `trending` | no | booleans: home carousel, Must Watch, Hidden Gems, Trending |
+| `collections[]`, `similar[]`, `added` | no | |
+
+Keys starting with `_` (e.g. `_note`) are ignored on import.
+
+## Project structure
+```
+src/config      env.js (reads .env), constants.js (languages, platforms, labels)
+src/lib         pure logic: catalogue (shards, era), validate, filters, reco, cloudinary   ← unit-tested
+src/services    index.js (the only backend door), firebaseService.js, demoService.js
+src/store       Redux Toolkit: catalogue, auth, user (local lists), ui (filters, toast)
+src/components  Layout, Select (custom dropdown), MovieCard, Rail, Carousel, MovieDialog, FilterPanel…
+src/pages       public pages
+src/admin       login-only entry, dashboard, movie form, import/export, image upload
+public          manifest, service worker, icons, samples/
+firestore.rules · firebase.json · .firebaserc · .env.example
+tests/          npm test
+```
 
 ## Troubleshooting
-
-- Edited a data file but nothing changed? Hard refresh (Cmd/Ctrl+Shift+R). If a "Browser edits active" banner shows, click "Use data files".
-- Yellow/red banner at top = catalogue mistakes; it tells you which movie and field.
-- Trailer shows an error? Serve over http(s); file:// has no referrer so YouTube refuses to embed.
-
-## Run with a server (recommended)
-
-`npm start` → http://localhost:8000 (no installs needed). Required for in-page trailers.
-
-## Discover (optional, TMDB)
-
-Free key at themoviedb.org → Settings → API. Paste it in the app (Discover or Settings). It is stored only in your browser, never in the code. Movies not in your data files are tagged TMDB; use "Add to my catalogue" to promote one, then use Manage Movies → Export data pack.
-
-## Code map (where to find things)
-
-| File                                        | What it does                                                                                                     |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `index.html`                                | Page shell: top bar, sidebar, bottom tabs, `<main>`, dialog, script tags (order matters).                        |
-| `styles.css`                                | All styling. Colours/spacing are variables in `:root`. Sections are labelled with comments.                      |
-| `data/`                                     | **The catalogue**: `config.json` (platforms, languages), `index.json`, `movies/<section>/<language>Movies.json`. |
-| `catalogue.js`                              | Loads `data/*.json`, derives section/era, holds the shared rules (also used by `tools/`).                        |
-| `zip.js`                                    | Tiny zip writer for "Export data pack".                                                                          |
-| `app.js`                                    | App logic. Read the file-map comment at the top. Routes live in the `views` object.                              |
-| `ui-select.js`                              | Custom dropdown that replaces native `<select>` (native lists can't be styled).                                  |
-| `tmdb.js`                                   | Optional live discovery from TMDB.                                                                               |
-| `storage.js`                                | IndexedDB + localStorage wrapper.                                                                                |
-| `recommendations.js`                        | Similar movies, "Picked for you", movie of the day.                                                              |
-| `service-worker.js`                         | Offline cache. Bump `CACHE_VERSION` on every deploy.                                                             |
-| `tools/check.js`                            | `npm run check` validates every data file and lists missing posters.                                             |
-| `tools/build-index.js`, `tools/new-file.js` | `npm run build:index` / `npm run new:file -- upcoming hindi`.                                                    |
-| `tools/serve.js`                            | `npm start` local server (needed for in-page trailers).                                                          |
-
-### How to extend
-
-- **New page:** add an entry to `views` (app.js), `NAV_ITEMS` and `NAV_ICONS`.
-- **New button action:** give the button `data-act="myAction"` and add a `case "myAction"` in the global click handler.
-- **New filter:** add a key to `DEFAULT_FILTERS`, a control in `filterBarHtml`, and a condition in `applyFilters`.
-- **New dropdown:** just write a normal `<select>`; `CineSelect.enhance()` styles it after each render.
-
-### Code style
-
-Everything is formatted with Prettier (`npm run format`, config in `.prettierrc`). Functions ending in `Html`
-return strings; `render*`, `open*`, `update*` change the page. All text put into HTML goes through `escapeHtml()`.
+- **"Setup needed" screen**: a `VITE_*` value is empty in `.env`. Restart `npm run dev` after editing `.env`.
+- **"Missing or insufficient permissions" when saving**: `firestore.rules` still has the placeholder UID, was not
+  deployed, or `VITE_ADMIN_UID` is a different user than the one you signed in with.
+- **Login says wrong password**: the user must exist under Authentication → Users (sign-up is off by design).
+- **Images won't upload**: check the cloud name and preset name, and that the preset is *Unsigned*.
+- **Trailer error 153 in development**: use `http://localhost:5173` (not a `file://` page).
+- **Old data after an update**: the browser caches the catalogue by version; it refreshes when you save in admin.

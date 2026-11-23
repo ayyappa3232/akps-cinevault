@@ -1,0 +1,20 @@
+import { configureStore } from "@reduxjs/toolkit";
+import catalogue from "./catalogueSlice";
+import auth from "./authSlice";
+import user, { USER_KEY } from "./userSlice";
+import ui from "./uiSlice";
+
+export const store = configureStore({ reducer: { catalogue, auth, user, ui } });
+
+// Persist the visitor's personal lists whenever they change.
+let lastUser = store.getState().user;
+store.subscribe(() => {
+  const next = store.getState().user;
+  if (next === lastUser) return;
+  lastUser = next;
+  try {
+    localStorage.setItem(USER_KEY, JSON.stringify(next));
+  } catch {
+    /* storage full or blocked */
+  }
+});

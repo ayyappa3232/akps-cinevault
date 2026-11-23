@@ -1,0 +1,36 @@
+rules_version = '2';
+
+// CineVault security rules.
+//   Everyone can READ the catalogue (the site is public).
+//   Only YOU can WRITE, identified by your Firebase Auth user id (UID).
+// Replace REPLACE_WITH_YOUR_ADMIN_UID below (Firebase console → Authentication → Users → "User UID"),
+// then deploy:  firebase deploy --only firestore:rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAdmin() {
+      return request.auth != null && request.auth.uid == 'XRCqHBQaTmSJf8SaWhdhmNQOd2z2';
+    }
+
+    // One document per section + language, e.g. past__telugu
+    match /catalogue/{shardId} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['section', 'lang', 'count', 'movies', 'updatedAt'])
+        && request.resource.data.movies is list
+        && request.resource.data.movies.size() <= 2000;
+      allow delete: if isAdmin();
+    }
+
+    // Version counter used by visitors' browsers to know when to refresh their cached copy
+    match /meta/catalogue {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Everything else is closed.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

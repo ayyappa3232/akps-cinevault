@@ -1,0 +1,191 @@
+import { useEffect, useRef, useState } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import { CHILD_LEVEL_INFO, ERA_LABELS, PLATFORMS, STATUS_LABELS } from "../config/constants";
+import { similarTo } from "../lib/reco";
+import { useMovieDialog } from "../hooks/useMovieDialog";
+import { selectMovies } from "../store/selectors";
+import { pushHistory, setReview, toggleList } from "../store/userSlice";
+import { showToast, toggleCompare } from "../store/uiSlice";
+import Poster from "./Poster";
+import Rail from "./Rail";
+import Select from "./Select";
+
+/** Accepts a bare 11-character id or any YouTube URL; returns the id (or ""). */
+export function youtubeId(input) {
+  const fromUrl = String(input || "").match(/(?:v=|youtu\.be\/|embed\/)([\w-]{11})/);
+  if (fromUrl) return fromUrl[1];
+  return /^[\w-]{11}$/.test(input || "") ? input : "";
+}
+
+/** Try the OTT app first (deep link), then fall back to the website if the page is still visible. */
+function openOtt(appUrl, webUrl) {
+  if (!appUrl) return window.open(webUrl, "_blank", "noopener");
+  let left = false;
+  document.addEventListener("visibilitychange", () => (left = document.hidden), { once: true });
+  window.location.href = appUrl;
+  setTimeout(() => !left && window.open(webUrl, "_blank", "noopener"), 1200);
+}
+
+function OttButton({ movie, option }) {
+  const platform = PLATFORMS[option.p] || {};
+  const q = encodeURIComponent(`${movie.title} ${movie.year}`);
+  const web = option.web || (platform.web || "").replace("{q}", q);
+  const app = option.app || (platform.app || "").replace("{q}", q);
+  const status = option.s || "unverified";
+  const tone = status === "verified" ? "ok" : status === "unavailable" ? "no" : "warn";
+  return (
+    <span className="ottb">
+      <button className="btn" disabled={status === "unavailable" || !web} onClick={() => openOtt(app, web)}>{option.p} ↗</button>
+      <span className={`badge ${tone}`}>{status}</span>
+    </span>
+  );
+}
+
+const Chips = ({ items }) => (
+  <ul className="chiplist">{items.map((i) => <li key={i}>{i}</li>)}</ul>
+);
+
+export default function MovieDialog({ id }) {
+  const ref = useRef(null);
+  const dispatch = useDispatch();
+  const { close } = useMovieDialog();
+  const movies = useSelector(selectMovies);
+  const user = useSelector((s) => s.user);
+  const compare = useSelector((s) => s.ui.compare);
+  const movie = movies.find((m) => m.id === id);
+  const [playing, setPlaying] = useState(false);
+  const [rating, setRating] = useState("");
+  const [notes, setNotes] = useState("");
+
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog.open) dialog.showModal(); // removing the element on unmount also leaves the top layer
+  }, []);
+  useEffect(() => {
+    setPlaying(false);
+    setRating(String(user.reviews[id]?.rating || ""));
+    setNotes(user.reviews[id]?.review || "");
+    if (movie) dispatch(pushHistory(id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, !!movie]);
+
+  const yt = movie ? youtubeId(movie.trailer) : "";
+  const guide = movie?.parentGuide;
+  const level = guide && (CHILD_LEVEL_INFO[guide.children] || { label: guide.children, tone: "warn" });
+  const toggle = (list, label) => (
+    <button className={`btn ${user[list].includes(id) ? "on" : ""}`} onClick={() => dispatch(toggleList({ list, id }))}>{label}</button>
+  );
+
+  async function share() {
+    const url = `${location.origin}/?movie=${id}`;
+    try {
+      if (navigator.share) await navigator.share({ title: movie.title, url });
+      else {
+        await navigator.clipboard.writeText(url);
+        dispatch(showToast("Link copied"));
+      }
+    } catch {
+      /* share cancelled */
+    }
+  }
+
+  return (
+    <dialog ref={ref} onClose={close} onClick={(e) => e.target === ref.current && ref.current.close()}>
+      <button className="x" onClick={() => ref.current.close()} aria-label="Close">✕</button>
+      <div className="sc">
+        {!movie ? (
+          <div className="dl"><div className="empty">This movie is not in the catalogue.</div></div>
+        ) : (
+          <div className="dl">
+            <aside>
+              <Poster movie={movie} />
+              <div className="acts">
+                {toggle("watchlist", "＋ Watchlist")}
+                {toggle("watched", "✓ Watched")}
+                {toggle("favs", "♥ Favourite")}
+                <button className={`btn ${compare.includes(id) ? "on" : ""}`} onClick={() => dispatch(toggleCompare(id))}>⇄ Compare</button>
+                <button className="btn" onClick={share}>↗ Share</button>
+              </div>
+            </aside>
+            <div className="body">
+              <h1>{movie.title}</h1>
+              {movie.original && <p className="orig">{movie.original}</p>}
+              <div className="meta">
+                <span className="badge gold">{movie.year}</span>
+                <span className="badge">{movie.category}</span>
+                <span className="badge">{movie.lang}</span>
+                {movie.imdb && <span className="badge gold">IMDb {movie.imdb}</span>}
+                {movie.duration && <span className="badge">{movie.duration} min</span>}
+                {movie.era && <span className="badge">{ERA_LABELS[movie.era]}</span>}
+                {movie.section === "streaming" && <span className="badge ok">Streaming now</span>}
+                {movie.section === "upcoming" && <span className="badge warn">{STATUS_LABELS[movie.status]}</span>}
+                {/^\d{4}-\d{2}-\d{2}$/.test(movie.releaseDate) && (
+                  <span className="badge gold">
+                    {new Date(movie.releaseDate + "T00:00:00Z").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}
+                  </span>
+                )}
+                {movie.genres.map((g) => <span className="badge" key={g}>{g}</span>)}
+              </div>
+              <p className="syn">{movie.synopsis}</p>
+              {movie.why && <p className="why"><b>Why watch</b>{movie.why}</p>}
+              {(movie.director || movie.cast.length > 0) && (
+                <dl className="cr">
+                  {movie.director && <><dt>Director</dt><dd>{movie.director}</dd></>}
+                  {movie.cast.length > 0 && <><dt>Cast</dt><dd>{movie.cast.join(", ")}</dd></>}
+                </dl>
+              )}
+
+              {guide && (
+                <section>
+                  <h3>Parent guide</h3>
+                  <div className="pg">
+                    <span className={`badge ${level.tone}`}>{level.label}{guide.age ? ` · ${guide.age}` : ""}</span>
+                    <div>{guide.reason && <p>{guide.reason}</p>}{guide.concerns?.length > 0 && <Chips items={guide.concerns} />}</div>
+                  </div>
+                </section>
+              )}
+              {movie.learning.length > 0 && (
+                <section><h3>What you’ll take away</h3><ul className="points">{movie.learning.map((l) => <li key={l}>{l}</li>)}</ul></section>
+              )}
+              {movie.watchFor.length > 0 && <section><h3>Watch for</h3><Chips items={movie.watchFor} /></section>}
+              {movie.historicalImportance && <section><h3>Why it matters</h3><p className="syn">{movie.historicalImportance}</p></section>}
+
+              <section>
+                <h3>Where to watch in India</h3>
+                <div className="ottl">
+                  {movie.ott.length ? movie.ott.map((o) => <OttButton key={o.p} movie={movie} option={o} />) : <span className="mut">No listing yet.</span>}
+                </div>
+              </section>
+
+              <section>
+                <h3>Trailer</h3>
+                {yt && playing ? (
+                  <iframe className="vid" title="Trailer" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" allow="autoplay;encrypted-media;fullscreen;picture-in-picture"
+                    src={`https://www.youtube-nocookie.com/embed/${yt}?autoplay=1&rel=0&playsinline=1`} />
+                ) : yt ? (
+                  <button className="thumb" aria-label="Play trailer" style={{ backgroundImage: `url(https://i.ytimg.com/vi/${yt}/hqdefault.jpg)` }} onClick={() => setPlaying(true)}><span>▶</span></button>
+                ) : null}
+                <a className="btn" target="_blank" rel="noopener noreferrer"
+                  href={yt ? `https://www.youtube.com/watch?v=${yt}` : `https://www.youtube.com/results?search_query=${encodeURIComponent(`${movie.title} ${movie.year} official trailer`)}`}>
+                  {yt ? "Open on YouTube" : "Find trailer on YouTube"}
+                </a>
+              </section>
+
+              <section>
+                <h3>My review</h3>
+                <div className="f">
+                  <label>Rating
+                    <Select label="Rating" value={rating} onChange={setRating} options={[{ value: "", label: "Not rated" }, ...[1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: `${n} / 5` }))]} />
+                  </label>
+                  <label>Notes<textarea rows={3} maxLength={1000} value={notes} placeholder="What stayed with you?" onChange={(e) => setNotes(e.target.value)} /></label>
+                  <button className="btn pri" onClick={() => { dispatch(setReview({ id, rating, review: notes })); dispatch(showToast("Review saved")); }}>Save review</button>
+                </div>
+              </section>
+              <Rail title="Similar movies" movies={similarTo(movie, movies)} />
+            </div>
+          </div>
+        )}
+      </div>
+    </dialog>
+  );
+}
