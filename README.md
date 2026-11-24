@@ -25,6 +25,19 @@ Your browser ──upload──▶ Cloudinary (poster/backdrop images; Firestore
 After that the account is the source of truth. Signing out clears the lists from that device so the next person does not see them.
 Ratings are private notes + a public average; the average is computed from per-user ratings by a rule-protected transaction.
 
+## Streaming badges on posters
+Each poster shows small letters for where it streams in India: **N** Netflix, **A** Amazon Prime Video, **J** JioHotstar,
+**Z** ZEE5, **S** Sony LIV, **ah** Aha, **SN** Sun NXT, **tv** Apple TV+, **LG** Lionsgate Play, **H** Hoichoi, **M** ManoramaMAX
+(letters and colours live in `PLATFORMS` in `src/config/constants.js`).
+
+| Badge | Meaning |
+| --- | --- |
+| Solid colour | OTT entry has `"s": "verified"` (you checked it) |
+| Dashed outline | `"s": "unverified"` (probably there, not confirmed) |
+| nothing | no OTT data (or `"s": "unavailable"`); the site never guesses |
+
+Confirmed platforms are listed first; at most three show, then `+n`. Hover for the full list.
+
 ## How "only I can edit the catalogue" works
 - **Real protection = Firestore security rules** (`firestore.rules`): catalogue writes are accepted only when
   `request.auth.uid` equals *your* UID. Visitors can create accounts, but those accounts can only touch their own
@@ -33,6 +46,9 @@ Ratings are private notes + a public average; the average is computed from per-u
   from the public site and is marked `noindex`. A visitor account that opens it is told it is not the admin account.
   Treat the secret path as a bonus, not the lock: the admin screens ship in the public JavaScript (they contain no secrets).
 - Use a long, unique password for the admin account.
+- **Finding the admin panel:** sign in on the public site with your admin account (the Sign in button), open the round avatar
+  menu and choose **Admin panel →**. That link is only rendered when the signed-in UID equals `VITE_ADMIN_UID`, so
+  nobody else ever sees it. You can also type the URL directly: `/<VITE_ADMIN_PATH>`.
 
 ## Free-plan (Spark) budget
 | Service | Free allowance | How this app stays inside it |
@@ -175,6 +191,11 @@ tests/          npm test
 ```
 
 ## Troubleshooting
+- **Toast "Account sync isn't switched on yet"**: `firestore.rules` on Firebase is still the old version. Put your UID in
+  `firestore.rules`, then run `firebase deploy --only firestore:rules`. The toast shows once per session; the browser console
+  prints the same fix. Also check Firestore Database exists and the project id in `.firebaserc` is yours.
+- **No "Admin panel" link**: `VITE_ADMIN_UID` in `.env` must be exactly your User UID (Authentication → Users). Restart `npm run dev`
+  or rebuild after editing `.env`.
 - **"Setup needed" screen**: a `VITE_*` value is empty in `.env`. Restart `npm run dev` after editing `.env`.
 - **"Missing or insufficient permissions" when saving**: `firestore.rules` still has the placeholder UID, was not
   deployed, or `VITE_ADMIN_UID` is a different user than the one you signed in with.

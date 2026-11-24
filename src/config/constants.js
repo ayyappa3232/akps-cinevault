@@ -39,19 +39,22 @@ export const LANGUAGES = {
 };
 export const LANGUAGE_NAMES = Object.values(LANGUAGES);
 
-/** OTT platforms. {q} in a URL is replaced by "<title> <year>". Add a platform here to make it selectable. */
+/**
+ * OTT platforms. {q} in a URL is replaced by "<title> <year>". Add a platform here to make it selectable.
+ * short = the letter(s) shown on movie posters, color = badge colour, darkText = use dark text on a light colour.
+ */
 export const PLATFORMS = {
-  Netflix: { web: "https://www.netflix.com/search?q={q}", app: "nflx://www.netflix.com/search?q={q}" },
-  "Amazon Prime Video": { web: "https://www.primevideo.com/search/?phrase={q}" },
-  JioHotstar: { web: "https://www.hotstar.com/in/search?q={q}" },
-  ZEE5: { web: "https://www.zee5.com/search?q={q}" },
-  "Sony LIV": { web: "https://www.sonyliv.com/search?searchTerm={q}" },
-  Aha: { web: "https://www.aha.video/search?q={q}" },
-  "Sun NXT": { web: "https://www.sunnxt.com/search?q={q}" },
-  "Apple TV+": { web: "https://tv.apple.com/in/search?term={q}" },
-  "Lionsgate Play": { web: "https://www.lionsgateplay.com/" },
-  Hoichoi: { web: "https://www.hoichoi.tv/" },
-  ManoramaMAX: { web: "https://www.manoramamax.com/" },
+  Netflix: { short: "N", color: "#e50914", web: "https://www.netflix.com/search?q={q}", app: "nflx://www.netflix.com/search?q={q}" },
+  "Amazon Prime Video": { short: "A", color: "#00a8e1", web: "https://www.primevideo.com/search/?phrase={q}" },
+  JioHotstar: { short: "J", color: "#3b6cff", web: "https://www.hotstar.com/in/search?q={q}" },
+  ZEE5: { short: "Z", color: "#8e44d6", web: "https://www.zee5.com/search?q={q}" },
+  "Sony LIV": { short: "S", color: "#ffc400", darkText: true, web: "https://www.sonyliv.com/search?searchTerm={q}" },
+  Aha: { short: "ah", color: "#ff6a00", web: "https://www.aha.video/search?q={q}" },
+  "Sun NXT": { short: "SN", color: "#e8501c", web: "https://www.sunnxt.com/search?q={q}" },
+  "Apple TV+": { short: "tv", color: "#8a8a90", web: "https://tv.apple.com/in/search?term={q}" },
+  "Lionsgate Play": { short: "LG", color: "#00a6a6", web: "https://www.lionsgateplay.com/" },
+  Hoichoi: { short: "H", color: "#e6007e", web: "https://www.hoichoi.tv/" },
+  ManoramaMAX: { short: "M", color: "#e22b2b", web: "https://www.manoramamax.com/" },
 };
 export const OTT_STATUSES = ["verified", "unverified", "unavailable"];
 

@@ -9,12 +9,23 @@
  *  • Signed out: nothing is sent anywhere.
  */
 import { service } from "../services";
-import { listsKey, mergeLists, pickLists } from "../lib/userSync";
+import { listsKey, mergeLists, pickLists, syncErrorMessage } from "../lib/userSync";
 import { showToast } from "./uiSlice";
 import { replaceLists, replaceReviews, setReviewLocal } from "./userSlice";
 
 const LINK_KEY = "cv_linked_uid"; // which account this device's lists belong to
 const PUSH_DELAY_MS = 1500;
+
+/** Tell the visitor once per browser session (not on every page load); tell the developer in the console. */
+function reportSyncProblem(store, error) {
+  console.warn(
+    `[CineVault] Account sync failed (${error?.code || error?.message}).` +
+      (error?.code === "permission-denied" ? " Deploy the latest rules: firebase deploy --only firestore:rules" : ""),
+  );
+  if (sessionStorage.getItem("cv_sync_warned")) return;
+  sessionStorage.setItem("cv_sync_warned", "1");
+  store.dispatch(showToast(syncErrorMessage(error)));
+}
 
 export function startSync(store) {
   let uid = null;
@@ -49,8 +60,8 @@ export function startSync(store) {
       localStorage.setItem(LINK_KEY, nextUid);
       lastKey = listsKey(store.getState().user);
       if (!cloud || listsKey(lists) !== listsKey(pickLists(cloud))) await service.saveUserLists(nextUid, lists);
-    } catch {
-      store.dispatch(showToast("Could not reach your account. Your changes are kept on this device."));
+    } catch (error) {
+      reportSyncProblem(store, error);
     } finally {
       hydrating = false;
     }
@@ -76,7 +87,7 @@ export function startSync(store) {
     timer = setTimeout(() => {
       service
         .saveUserLists(uid, pickLists(store.getState().user))
-        .catch(() => store.dispatch(showToast("Could not sync your lists. They are safe on this device.")));
+        .catch((error) => reportSyncProblem(store, error));
     }, PUSH_DELAY_MS);
   });
 }

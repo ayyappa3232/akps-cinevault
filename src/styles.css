@@ -1677,3 +1677,13 @@ dialog.authdlg { width: min(440px, 94vw); }
 input[type="radio"] { width: auto; accent-color: var(--gold); }
 .panel .row label, .dup .row label { display: flex; align-items: center; gap: 8px; color: var(--tx); font-size: 14px; }
 .admin-main .panel { max-width: none; }
+
+/* ---- v8: streaming badges on posters ---- */
+.card .open { position: relative; }
+.otts { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 4px; padding: 3px; background: #000a; backdrop-filter: blur(6px); border-radius: 99px; pointer-events: none; }
+.ottbadge { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 99px; font: 700 11px/1 var(--sans); }
+.ottbadge.verified { background: var(--c); border: 1.5px solid var(--c); color: #fff; }
+.ottbadge.verified.dark { color: #17130a; }
+.ottbadge.unverified { background: transparent; border: 1.5px dashed var(--c); color: var(--c); }
+.ottbadge.more { background: #ffffff22; color: #fff; }
+.acct-menu .btn.pri { justify-content: center; text-decoration: none; }

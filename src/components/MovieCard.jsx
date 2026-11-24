@@ -1,6 +1,7 @@
 import { useSelector } from "react-redux";
 import { useMovieDialog } from "../hooks/useMovieDialog";
 import { useListToggle } from "../hooks/useListToggle";
+import OttBadges from "./OttBadges";
 import Poster from "./Poster";
 
 export default function MovieCard({ movie }) {
@@ -12,6 +13,7 @@ export default function MovieCard({ movie }) {
       <button className="open" onClick={() => open(movie.id)} aria-label={`Open ${movie.title}`}>
         <Poster movie={movie} />
         {movie.imdb ? <span className="pill">★ {Number(movie.imdb).toFixed(1)}</span> : null}
+        <OttBadges movie={movie} />
       </button>
       <button
         className={`q ${inWatchlist ? "on" : ""}`}

@@ -29,5 +29,11 @@ export function ratingDelta(aggregate, before, after) {
   };
 }
 
+/** Friendly text for a failed sync. "permission-denied" almost always means firestore.rules were not deployed yet. */
+export const syncErrorMessage = (error) =>
+  error?.code === "permission-denied"
+    ? "Account sync isn't switched on yet. Your lists are saved on this device."
+    : "Could not reach your account. Your changes are kept on this device.";
+
 /** Average rating from an aggregate, or null when nobody has rated yet. */
 export const averageRating = (aggregate) => (aggregate && aggregate.count > 0 ? aggregate.sum / aggregate.count : null);
