@@ -27,7 +27,16 @@ export const login = createAsyncThunk("auth/login", attempt(({ email, password }
 export const register = createAsyncThunk("auth/register", attempt(({ email, password }) => service.register(email, password)));
 export const loginGoogle = createAsyncThunk("auth/google", attempt(() => service.loginGoogle()));
 export const resetPassword = createAsyncThunk("auth/reset", attempt(({ email }) => service.resetPassword(email)));
-export const logout = createAsyncThunk("auth/logout", () => service.logout());
+export const resendVerification = createAsyncThunk("auth/resendVerification", attempt(() => service.resendVerification()));
+/** Call after the visitor clicked the email link: picks up the new "verified" state. */
+export const refreshUser = createAsyncThunk("auth/refreshUser", attempt(() => service.refreshUser()));
+export const logout = createAsyncThunk("auth/logout", async () => {
+  // Let pending list changes reach the account before this device forgets them (see store/sync.js).
+  const promises = [];
+  window.dispatchEvent(new CustomEvent("cv:flush", { detail: { promises } }));
+  await Promise.allSettled(promises);
+  return service.logout();
+});
 
 const slice = createSlice({
   name: "auth",
@@ -37,10 +46,10 @@ const slice = createSlice({
     clearError(state) { state.error = null; },
   },
   extraReducers: (builder) => {
-    for (const thunk of [login, register, loginGoogle, resetPassword]) {
+    for (const thunk of [login, register, loginGoogle, resetPassword, resendVerification, refreshUser]) {
       builder
         .addCase(thunk.pending, (s) => { s.busy = true; s.error = null; })
-        .addCase(thunk.fulfilled, (s, a) => { s.busy = false; if (thunk !== resetPassword) s.user = a.payload; })
+        .addCase(thunk.fulfilled, (s, a) => { s.busy = false; if (![resetPassword, resendVerification].includes(thunk) && a.payload) s.user = a.payload; })
         .addCase(thunk.rejected, (s, a) => { s.busy = false; s.error = a.payload || "Something went wrong."; });
     }
     builder.addCase(logout.fulfilled, (s) => { s.user = null; });

@@ -1687,3 +1687,37 @@ input[type="radio"] { width: auto; accent-color: var(--gold); }
 .ottbadge.unverified { background: transparent; border: 1.5px dashed var(--c); color: var(--c); }
 .ottbadge.more { background: #ffffff22; color: #fff; }
 .acct-menu .btn.pri { justify-content: center; text-decoration: none; }
+
+/* ---- v9: public reviews, reminders, TMDB lookup, OTT dates ---- */
+.ottbadge.stale { opacity: 0.55; }
+.ottmeta { display: grid; gap: 2px; }
+.ottmeta small { font-size: 11.5px; line-height: 1.2; }
+.check { display: flex !important; align-items: center; gap: 8px; color: var(--tx) !important; font-size: 14px !important; }
+.check input { flex: none; }
+.reviews { display: grid; gap: 12px; margin-top: 16px; }
+.review { padding: 14px 16px; background: var(--s1); border: 1px solid var(--line); border-radius: 14px; }
+.review header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; margin-bottom: 6px; }
+.review p { margin: 0; color: #d8d3c8; overflow-wrap: anywhere; }
+.stars { color: var(--gold); letter-spacing: 1px; }
+.stars .dim { color: #3a3a42; }
+.reminders { margin: 22px 0 0; padding: 18px 20px; background: #d4af3710; border: 1px solid #d4af3744; border-radius: 16px; }
+.reminders h2 { margin: 0 0 10px; font-size: 20px; }
+.rem { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid #d4af3730; }
+.rem:first-of-type { border-top: 0; }
+.rem small { display: block; color: var(--gold2); }
+.rem.streaming small, .rem.released small { color: #7ad08a; }
+.tmdb { margin-bottom: 22px; padding: 14px 18px; background: var(--s1); border: 1px solid var(--line); border-radius: 14px; }
+.tmdb summary { font-weight: 600; }
+.tmdb-body { display: grid; gap: 12px; margin-top: 14px; }
+.tmdb-body label { display: grid; gap: 6px; color: var(--mut); font-size: 13px; }
+.tmdb-row { display: flex; gap: 10px; }
+.tmdb-row input { flex: 1; min-width: 0; }
+.tmdb-results { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.tmdb-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px; text-align: left; background: var(--s2); border: 1px solid var(--line); border-radius: 12px; color: var(--tx); cursor: pointer; }
+.tmdb-item:hover { border-color: var(--gold); }
+.tmdb-item img, .tmdb-noimg { flex: none; width: 40px; height: 60px; object-fit: cover; border-radius: 6px; background: var(--s1); }
+.tmdb-item small { display: block; color: var(--mut); }
+.ott-row { grid-template-columns: 1.2fr 0.9fr 1.5fr 1.4fr auto; }
+.checked-cell { display: flex; gap: 6px; }
+.checked-cell input { min-width: 0; }
+@media (max-width: 700px) { .ott-row { grid-template-columns: 1fr; } .rem { flex-wrap: wrap; } }

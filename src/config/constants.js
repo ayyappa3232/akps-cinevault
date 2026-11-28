@@ -57,6 +57,12 @@ export const PLATFORMS = {
   ManoramaMAX: { short: "M", color: "#e22b2b", web: "https://www.manoramamax.com/" },
 };
 export const OTT_STATUSES = ["verified", "unverified", "unavailable"];
+/** An OTT entry whose "checked" date is older than this many days is shown dimmed and listed for re-checking. */
+export const OTT_STALE_DAYS = 90;
+/** Public review limits (also enforced in firestore.rules). */
+export const REVIEW_MAX_CHARS = 600;
+export const NAME_MIN = 2;
+export const NAME_MAX = 24;
 
 /** Firestore documents are limited to 1 MiB; the dashboard warns when a shard passes this share of it. */
 export const SHARD_LIMIT_BYTES = 1024 * 1024;

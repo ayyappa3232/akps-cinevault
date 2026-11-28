@@ -16,6 +16,16 @@ export default function ImageUpload({ label, value, onChange, kind = "poster" })
       setState({ busy: false, error: err.message });
     }
   }
+  async function copyToCloudinary() {
+    setState({ busy: true, error: "" });
+    try {
+      onChange(await uploadImage(value));
+      setState({ busy: false, error: "" });
+    } catch (err) {
+      setState({ busy: false, error: err.message });
+    }
+  }
+  const external = value && !value.includes("res.cloudinary.com");
   return (
     <div className="img-up">
       <span className="lbl">{label}</span>
@@ -28,6 +38,7 @@ export default function ImageUpload({ label, value, onChange, kind = "poster" })
           {state.busy ? "Uploading…" : "Upload"}
           <input type="file" accept="image/jpeg,image/png,image/webp" hidden disabled={!cloudinaryReady() || state.busy} onChange={pick} />
         </label>
+        {external && cloudinaryReady() && <button type="button" className="btn" disabled={state.busy} onClick={copyToCloudinary} title="Store a permanent copy on your Cloudinary account">Copy to Cloudinary</button>}
         {value && <button type="button" className="btn" onClick={() => onChange("")}>Remove</button>}
       </div>
       {!cloudinaryReady() && <small className="mut">Uploads need VITE_CLOUDINARY_CLOUD_NAME and VITE_CLOUDINARY_UPLOAD_PRESET in .env. You can still paste a URL.</small>}

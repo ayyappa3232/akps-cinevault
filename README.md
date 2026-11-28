@@ -17,7 +17,10 @@ Your browser ──upload──▶ Cloudinary (poster/backdrop images; Firestore
 | Browse, search, filters, trailers, where-to-watch | ✅ | ✅ |
 | Compare, Share | ✅ | ✅ |
 | Watchlist, Watched, Favourites | ✅ saved **on this device** (the site tells them once per session) | ✅ synced to the account, so they follow you across devices |
-| Rate and review movies | 🔒 sign-in prompt | ✅ saved to the account |
+| Rate and review movies | 🔒 sign-in prompt | ✅ saved to the account; needs a **verified email** (Google accounts are verified automatically) |
+| Publish a public review (shown with a display name, never the email) | 🔒 | ✅ optional, per review |
+| Read other viewers' reviews | ✅ | ✅ |
+| Reminders for upcoming releases (🔔), calendar file (📅) | ✅ saved on this device | ✅ synced across devices |
 | Community rating ("Viewers ★ 4.2 · 12") shown on every movie | ✅ visible | ✅ visible |
 | Recently viewed | this device only | this device only (never synced) |
 
@@ -38,6 +41,57 @@ Each poster shows small letters for where it streams in India: **N** Netflix, **
 
 Confirmed platforms are listed first; at most three show, then `+n`. Hover for the full list.
 
+## Public reviews, email verification and App Check
+**Public reviews.** A signed-in visitor with a verified email picks a rating (always counted in the average) and may write a
+review (max 600 characters) and tick *Publish my review publicly*. Published reviews show the **display name** the visitor typed
+(2-24 characters), never their email. Anyone can tap **Read viewer reviews** (10 at a time). Unpublished notes stay private.
+Each review is its own document at `ratings/<movie>/reviews/<uid>`; the rules require the review's rating to equal the rating saved
+in the same transaction and the email to be verified.
+**Moderation:** signed in as the admin, each review shows **Remove** (rules allow the admin UID to delete any review; the rating
+still counts). Changing a review's wording is not possible, only removal.
+
+**Email verification.** Registering sends Firebase's verification email. Until the visitor clicks the link, the movie dialog shows
+"Verify your email to rate" with **Resend email** and **I've verified my email** (this refreshes the sign-in token). Google sign-in
+is verified automatically. Customise the email under Authentication → Templates; the first one often lands in spam.
+Lists, favourites and reminders do not need verification.
+
+**App Check (optional, recommended before launch).** It blocks scripts that call your Firebase project without going through your site.
+1. https://www.google.com/recaptcha/admin → create a **reCAPTCHA v3** site; add `<project>.web.app` and `localhost`. Copy the **site key** and **secret key**.
+2. Firebase console → **App Check → Apps →** your web app → **reCAPTCHA** → paste the **secret key** → Save.
+3. Put the site key in `.env` as `VITE_APPCHECK_SITE_KEY`, rebuild and redeploy.
+4. For `npm run dev`, open the console: it prints a **debug token**. Add it under App Check → ⋮ → **Manage debug tokens**.
+5. App Check → **APIs → Cloud Firestore** (and Authentication): watch the metrics. When ~100% of requests are "verified", click **Enforce**.
+   *Do not enforce first*: older cached pages and anything without the key would be rejected.
+
+## Fill from TMDB (admin)
+On **Add movie**, open *✨ Fill from TMDB*, paste your free TMDB key (themoviedb.org → Settings → API), search a title and click a result.
+The form fills: title, year, original title, language, category, genres, runtime, country, director, top cast, synopsis, poster and
+backdrop, official YouTube trailer, and **Indian streaming platforms** (marked *unverified* with today's check date).
+Section is guessed: future release date → Upcoming (scheduled, with the date); on a platform → Streaming now; otherwise Past.
+- The key is stored **only in your browser** (never in the built site or git). TMDB's rating is *not* IMDb's, so IMDb stays blank.
+- *Overwrite* is on for new movies and off when editing (then only blank fields are filled).
+- Poster/backdrop URLs point at TMDB's image server; tap **Copy to Cloudinary** on an image to keep your own permanent copy.
+- Parent guide, "why watch", learning points etc. are editorial, so they are left for you.
+- Please review everything before saving. This product uses the TMDB API but is not endorsed or certified by TMDB.
+
+## Reminders for upcoming releases
+On an upcoming movie, **🔔 Remind me** adds it to the visitor's reminders (synced when signed in) and, if it has a release date,
+**📅 Add to calendar** downloads an `.ics` file (all-day event + an alarm one day before; works with Google/Apple/Outlook calendars).
+The Home page shows a **Your reminders** banner for reminders that matter now: release within 14 days, releasing today, or the movie
+has since moved to *Streaming now* / *Past* ("Now streaming on Netflix"). The **Reminders** page lists all of them.
+**Limit:** without a server the app cannot push a notification while it is closed. True push/email reminders need a backend
+(Cloud Functions needs the paid Blaze plan, or a free third-party scheduler). Keep release dates up to date so reminders stay accurate.
+
+## "Last checked" dates on streaming info
+Each OTT entry can carry `"checked": "2026-11-24"`. The admin form has a date field and a **Today** button per platform (choosing
+*verified* stamps today automatically). On posters and in the movie dialog:
+- checked within 90 days → normal; **older than 90 days → dimmed** with "may be out of date" (the limit is `OTT_STALE_DAYS`);
+- the admin **Dashboard** lists *OTT listings to re-check* (older than 90 days, or marked verified with no date), oldest first.
+
+## "Since you liked…" rows
+Home shows up to two rows built from the movies a visitor rated 4-5 stars (best first), then their favourites: similar movies they have
+not watched or queued. Signed-out visitors get rows from their favourites.
+
 ## How "only I can edit the catalogue" works
 - **Real protection = Firestore security rules** (`firestore.rules`): catalogue writes are accepted only when
   `request.auth.uid` equals *your* UID. Visitors can create accounts, but those accounts can only touch their own
@@ -53,7 +107,7 @@ Confirmed platforms are listed first; at most three show, then `+n`. Hover for t
 ## Free-plan (Spark) budget
 | Service | Free allowance | How this app stays inside it |
 | --- | --- | --- |
-| Firestore | 1 GiB, 50k reads/day, 20k writes/day | Movies are stored in a few documents (one per section + language, e.g. `past__telugu`). A visitor reads ~10-20 docs **once**, then caches the catalogue and only re-checks a 1-document version number (1 read). A signed-in visitor adds 1 read per session (their lists) and 1 read per movie opened (its rating document, cached for the session). List changes are written 1.5 s after the last tap, so rapid taps are one write. |
+| Firestore | 1 GiB, 50k reads/day, 20k writes/day | Movies are stored in a few documents (one per section + language, e.g. `past__telugu`). A visitor reads ~10-20 docs **once**, then caches the catalogue and only re-checks a 1-document version number (1 read). A signed-in visitor adds 1 read per session (their lists) and 1 read per movie opened (its rating document, cached for the session). Public reviews cost 1 read per review shown: 10 at a time, only when the visitor taps “Read viewer reviews”. List changes are written 1.5 s after the last tap, so rapid taps are one write. |
 | Hosting | 10 GB storage, 360 MB/day transfer | The built site is under 1 MB; images are not on Firebase. |
 | Auth | Email/password and Google sign-in are free | You plus your visitors. |
 | Cloudinary | Free plan with monthly credits | Images are resized/compressed on delivery (`f_auto,q_auto,w_400`). |
@@ -163,7 +217,7 @@ from the admin Import page (also in `public/samples/`).
 | `section` | yes | `past` \| `streaming` \| `upcoming` |
 | `id` | yes | unique; letters, numbers, `-`, `_` |
 | `title`, `year`, `lang`, `category`, `genres[]`, `synopsis` | yes | `lang` and `category` must be from the app's lists (`src/config/constants.js`) |
-| `ott[]` | streaming only | `{ "p": "Netflix", "s": "verified\|unverified\|unavailable", "web": "", "app": "" }` |
+| `ott[]` | streaming only | `{ "p": "Netflix", "s": "verified\|unverified\|unavailable", "web": "", "app": "" }` Optional `"checked": "2026-11-24"` = when you last verified it (see below). |
 | `status` | upcoming only | `scheduled`, `post-production`, `in-production`, `announced` (default) |
 | `releaseDate` | no | `2027-03-25` |
 | `era` | no | automatic: classic ≤1989, modern-classic 1990-2019, recent, current (last 2 years), upcoming |
@@ -191,6 +245,9 @@ tests/          npm test
 ```
 
 ## Troubleshooting
+- **Rating says "Not allowed. Is your email verified?"**: open the verification email, then tap *I've verified my email* in the movie dialog. If rules were not redeployed after this update, run `firebase deploy --only firestore:rules`.
+- **Everything stopped working after turning on App Check enforcement**: the site key is missing from the deployed build (`VITE_APPCHECK_SITE_KEY`), or the debug token was not registered for local dev. Switch enforcement off in the console, fix, then re-enable.
+- **TMDB search fails**: check the key (a v3 key or a v4 read-access token), and that the browser allows requests to api.themoviedb.org.
 - **Toast "Account sync isn't switched on yet"**: `firestore.rules` on Firebase is still the old version. Put your UID in
   `firestore.rules`, then run `firebase deploy --only firestore:rules`. The toast shows once per session; the browser console
   prints the same fix. Also check Firestore Database exists and the project id in `.firebaserc` is yours.

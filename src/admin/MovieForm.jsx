@@ -12,11 +12,13 @@ import { saveMovie } from "../store/catalogueSlice";
 import { selectMovies } from "../store/selectors";
 import { showToast } from "../store/uiSlice";
 import ImageUpload from "./ImageUpload";
+import TmdbLookup from "./TmdbLookup";
 
 const base = `/${env.adminPath}`;
 const csv = (a) => (a || []).join(", ");
 const list = (s) => s.split(",").map((x) => x.trim()).filter(Boolean);
 const num = (s) => (String(s).trim() === "" ? null : Number(s));
+const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const opts = (arr) => arr.map((v) => ({ value: v, label: v }));
 
 /** Stored movie -> editable strings. */
@@ -29,7 +31,7 @@ function toForm(movie) {
     era: movie && m.era !== eraFor(m) ? m.era : "", // "" = automatic
     genres: csv(m.genres), duration: m.duration ?? "", country: m.country, director: m.director, cast: csv(m.cast),
     imdb: m.imdb ?? "", synopsis: m.synopsis || "", why: m.why, trailer: m.trailer, poster: m.poster, backdrop: m.backdrop,
-    ott: m.ott.map((o) => ({ p: o.p, s: o.s || "unverified", web: o.web || "", app: o.app || "" })),
+    ott: m.ott.map((o) => ({ p: o.p, s: o.s || "unverified", web: o.web || "", app: o.app || "", checked: o.checked || "" })),
     featured: m.featured, must: m.must, gem: m.gem, trending: m.trending,
     collections: csv(m.collections), similar: csv(m.similar), added: m.added,
     children: g.children || "", age: g.age || "", reason: g.reason || "", concerns: csv(g.concerns),
@@ -44,7 +46,7 @@ function fromForm(f) {
     section: f.section, status: f.status, releaseDate: f.releaseDate, era: f.era || undefined,
     genres: list(f.genres), duration: num(f.duration), country: f.country.trim(), director: f.director.trim(), cast: list(f.cast),
     imdb: num(f.imdb), synopsis: f.synopsis.trim(), why: f.why.trim(), trailer: f.trailer.trim(), poster: f.poster, backdrop: f.backdrop,
-    ott: f.ott.filter((o) => o.p).map((o) => ({ p: o.p, s: o.s, ...(o.web ? { web: o.web } : {}), ...(o.app ? { app: o.app } : {}) })),
+    ott: f.ott.filter((o) => o.p).map((o) => ({ p: o.p, s: o.s, ...(o.web ? { web: o.web } : {}), ...(o.app ? { app: o.app } : {}), ...(o.checked ? { checked: o.checked } : {}) })),
     featured: f.featured, must: f.must, gem: f.gem, trending: f.trending,
     collections: list(f.collections), similar: list(f.similar), added: f.added || new Date().toISOString().slice(0, 10),
     parentGuide: f.children ? { children: f.children, age: f.age.trim(), reason: f.reason.trim(), concerns: list(f.concerns) } : null,
@@ -61,7 +63,8 @@ export default function MovieForm() {
   const editing = paramId ? movies.find((m) => m.id === paramId) : null;
   const [f, setF] = useState(() => toForm(editing));
   const [errors, setErrors] = useState([]);
-  const [autoId, setAutoId] = useState(!editing); // new movies: the id follows title + year until you type your own
+  const [autoId, setAutoId] = useState(!editing);
+  const [overwrite, setOverwrite] = useState(!editing); // TMDB prefill: new movies take everything; edits only fill blanks // new movies: the id follows title + year until you type your own
   const set = (patch) => setF((prev) => ({ ...prev, ...patch }));
   const bind = (name) => ({ value: f[name], onChange: (e) => set({ [name]: e.target.value }) });
 
@@ -95,12 +98,30 @@ export default function MovieForm() {
     }
   }
 
-  const setOtt = (i, patch) => set({ ott: f.ott.map((o, j) => (j === i ? { ...o, ...patch } : o)) });
+  // Choosing "verified" stamps today as the check date (you can change it).
+  const setOtt = (i, patch) =>
+    set({ ott: f.ott.map((o, j) => (j === i ? { ...o, ...patch, ...(patch.s === "verified" && !o.checked && !patch.checked ? { checked: todayIso() } : {}) } : o)) });
+
+  /** Merge a TMDB result (form-shaped strings) into the form. */
+  function applyTmdb(patch) {
+    const blank = (v) => v === "" || v == null || (Array.isArray(v) && v.length === 0);
+    setF((prev) => {
+      const next = { ...prev };
+      for (const [key, value] of Object.entries(patch)) {
+        if (key === "id" || blank(value)) continue;
+        if (overwrite || blank(prev[key])) next[key] = value;
+      }
+      if (autoId) next.id = idFor(next.title, next.year);
+      return next;
+    });
+    dispatch(showToast("Filled from TMDB. Review every field before saving."));
+  }
 
   return (
     <>
       <h1>{editing ? "Edit movie" : "Add movie"}</h1>
       {errors.length > 0 && <div className="note warn" role="alert"><ul>{errors.map((m) => <li key={m}>{m}</li>)}</ul></div>}
+      <TmdbLookup onPick={applyTmdb} overwrite={overwrite} onOverwrite={setOverwrite} />
       <form className="af" onSubmit={submit}>
         <label>Title *<input value={f.title} required onChange={(e) => setTitleYear({ title: e.target.value })} /></label>
         <label>ID * (unique, e.g. title-year)<input value={f.id} required onChange={(e) => { setAutoId(false); set({ id: e.target.value }); }} /></label>
@@ -131,11 +152,15 @@ export default function MovieForm() {
               <Select label="Platform" value={o.p} onChange={(p) => setOtt(i, { p })} options={[{ value: "", label: "Platform…" }, ...opts(Object.keys(PLATFORMS))]} />
               <Select label="Status" value={o.s} onChange={(s) => setOtt(i, { s })} options={opts(OTT_STATUSES)} />
               <input placeholder="Movie page URL (optional)" value={o.web} onChange={(e) => setOtt(i, { web: e.target.value })} aria-label="Web link" />
+              <div className="checked-cell">
+                <input type="date" value={o.checked} onChange={(e) => setOtt(i, { checked: e.target.value })} aria-label="Last checked date" title="Last checked" />
+                <button type="button" className="btn" onClick={() => setOtt(i, { checked: todayIso() })}>Today</button>
+              </div>
               <button type="button" className="btn danger" onClick={() => set({ ott: f.ott.filter((_, j) => j !== i) })}>Remove</button>
             </div>
           ))}
-          <button type="button" className="btn" onClick={() => set({ ott: [...f.ott, { p: "", s: "unverified", web: "", app: "" }] })}>＋ Add platform</button>
-          <small className="mut"> Keep “unverified” until you have checked availability in India.</small>
+          <button type="button" className="btn" onClick={() => set({ ott: [...f.ott, { p: "", s: "unverified", web: "", app: "", checked: "" }] })}>＋ Add platform</button>
+          <small className="mut"> Keep “unverified” until you have checked availability in India, and set the “last checked” date. Entries older than 90 days are dimmed on posters and listed on the Dashboard.</small>
         </fieldset>
 
         <fieldset className="wide"><legend>Parent guide</legend>

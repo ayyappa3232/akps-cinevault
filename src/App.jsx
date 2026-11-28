@@ -5,7 +5,7 @@ import Layout from "./components/Layout";
 import AllMovies from "./pages/AllMovies";
 import Home from "./pages/Home";
 import { Favourites, HiddenGems, MustWatch, Recent, Streaming, Trending, Upcoming, Watched, Watchlist } from "./pages/lists";
-import { Collections, Compare, NotFound, OttExplorer, Settings, Stats } from "./pages/Others";
+import { Collections, Compare, NotFound, OttExplorer, Reminders, Settings, Stats } from "./pages/Others";
 
 // The admin panel is a separate chunk: ordinary visitors never download it.
 const AdminApp = lazy(() => import("./admin/AdminApp"));
@@ -28,6 +28,7 @@ export default function App() {
         <Route path="watched" element={<Watched />} />
         <Route path="favourites" element={<Favourites />} />
         <Route path="recent" element={<Recent />} />
+        <Route path="reminders" element={<Reminders />} />
         <Route path="stats" element={<Stats />} />
         <Route path="settings" element={<Settings />} />
         <Route path="compare" element={<Compare />} />

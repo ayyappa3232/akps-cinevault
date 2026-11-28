@@ -4,8 +4,10 @@ rules_version = '2';
 //
 //   catalogue / meta : EVERYONE can read. Only YOU (the admin UID) can write.
 //   users/<uid>      : a signed-in visitor can read and write ONLY their own document (lists + ratings).
-//   ratings/<movie>  : EVERYONE can read the community average. A signed-in visitor can change it only by exactly
-//                      the amount their own rating changed in the same transaction, so averages cannot be faked.
+//   ratings/<movie>  : EVERYONE can read the community average. A signed-in visitor with a VERIFIED email can change it
+//                      only by exactly the amount their own rating changed in the same transaction, so averages cannot be faked.
+//   ratings/<movie>/reviews/<uid> : public reviews. Everyone reads; only the owner (verified email) writes their own,
+//                      and its rating must equal the rating saved in the same transaction. Owner or admin can delete.
 //
 // Replace REPLACE_WITH_YOUR_ADMIN_UID (Firebase console -> Authentication -> Users -> "User UID"), then:
 //   firebase deploy --only firestore:rules
@@ -13,8 +15,10 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function isSignedIn() { return request.auth != null; }
-    function isAdmin() { return isSignedIn() && request.auth.uid == 'XRCqHBQaTmSJf8SaWhdhmNQOd2z2'; }
+    function isAdmin() { return isSignedIn() && request.auth.uid == 'REPLACE_WITH_YOUR_ADMIN_UID'; }
     function isOwner(uid) { return isSignedIn() && request.auth.uid == uid; }
+    // Google accounts are verified automatically; email/password accounts after clicking the emailed link.
+    function isVerified() { return isSignedIn() && request.auth.token.email_verified == true; }
 
     // ---------- movie catalogue (admin writes) ----------
     match /catalogue/{shardId} {
@@ -34,10 +38,12 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if isOwner(uid);
       allow create, update: if isOwner(uid)
-        && request.resource.data.keys().hasOnly(['watchlist', 'watched', 'favs', 'reviews', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['watchlist', 'watched', 'favs', 'reminders', 'reviews', 'displayName', 'updatedAt'])
         && request.resource.data.get('watchlist', []) is list && request.resource.data.get('watchlist', []).size() <= 2000
         && request.resource.data.get('watched', []) is list && request.resource.data.get('watched', []).size() <= 2000
         && request.resource.data.get('favs', []) is list && request.resource.data.get('favs', []).size() <= 2000
+        && request.resource.data.get('reminders', []) is list && request.resource.data.get('reminders', []).size() <= 500
+        && request.resource.data.get('displayName', '') is string && request.resource.data.get('displayName', '').size() <= 24
         && request.resource.data.get('reviews', {}) is map && request.resource.data.get('reviews', {}).size() <= 2000;
     }
 
@@ -64,9 +70,25 @@ service cloud.firestore {
 
     match /ratings/{movieId} {
       allow read: if true;
-      allow create, update: if isSignedIn()
+      allow create, update: if isVerified()
         && request.resource.data.keys().hasOnly(['sum', 'count'])
         && validDelta(movieId);
+    }
+
+    // ---------- public reviews (one document per user per movie) ----------
+    match /ratings/{movieId}/reviews/{uid} {
+      allow read: if true;
+      allow create, update: if isOwner(uid) && isVerified()
+        && request.resource.data.keys().hasOnly(['name', 'rating', 'text', 'at'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 24
+        && request.resource.data.text is string
+        && request.resource.data.text.size() >= 1 && request.resource.data.text.size() <= 600
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+        && request.resource.data.rating == ratingAfter(movieId)
+        && request.resource.data.at == request.time;
+      allow delete: if isOwner(uid) || isAdmin();
     }
 
     // Everything else is closed.

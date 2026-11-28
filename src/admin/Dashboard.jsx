@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { SECTION_LABELS, SECTIONS, SHARD_LIMIT_BYTES, SHARD_WARN_RATIO } from "../config/constants";
 import { env } from "../config/env";
 import { groupIntoShards, shardBytes } from "../lib/catalogue";
+import { staleOttEntries } from "../lib/ott";
 import { validateCatalogue } from "../lib/validate";
 import { selectMovies } from "../store/selectors";
 
@@ -13,6 +14,7 @@ export default function Dashboard() {
   const movies = useSelector(selectMovies);
   const version = useSelector((s) => s.catalogue.version);
   const issues = useMemo(() => validateCatalogue(movies), [movies]);
+  const stale = useMemo(() => staleOttEntries(movies), [movies]);
   const shards = useMemo(
     () => Object.entries(groupIntoShards(movies)).map(([id, s]) => ({ id, count: s.movies.length, bytes: shardBytes(s) })).sort((a, b) => b.bytes - a.bytes),
     [movies],
@@ -29,6 +31,23 @@ export default function Dashboard() {
 
       <h2>Data health</h2>
       {issues.length ? <div className="note warn"><ul>{issues.slice(0, 20).map((i) => <li key={i}>{i}</li>)}</ul></div> : <div className="note">No problems found.</div>}
+
+      <h2>OTT listings to re-check</h2>
+      <p className="mut">Streaming info changes. These entries were last checked more than 90 days ago, or are marked verified without a date.</p>
+      {stale.length ? (
+        <table>
+          <thead><tr><th>Movie</th><th>Platform</th><th>Status</th><th>Last checked</th><th /></tr></thead>
+          <tbody>
+            {stale.slice(0, 30).map(({ movie, option, ageDays }) => (
+              <tr key={`${movie.id}-${option.p}`}>
+                <td>{movie.title}</td><td>{option.p}</td><td>{option.s || "unverified"}</td>
+                <td>{option.checked ? `${option.checked} (${ageDays} days ago)` : "never"}</td>
+                <td><Link className="btn" to={`${base}/movies/${movie.id}`}>Re-check</Link></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      ) : <div className="note">All OTT listings were checked recently.</div>}
 
       <h2>Storage (Firestore documents)</h2>
       <p className="mut">Movies are stored in one document per section and language. Firestore allows 1 MiB per document; split a very large language by section if a bar turns red.</p>

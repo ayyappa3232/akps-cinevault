@@ -17,6 +17,8 @@ export const env = {
     messagingSenderId: e.VITE_FIREBASE_MESSAGING_SENDER_ID,
     appId: e.VITE_FIREBASE_APP_ID,
   },
+  /** Optional reCAPTCHA v3 site key for Firebase App Check (see README). Empty = App Check off. */
+  appCheckSiteKey: e.VITE_APPCHECK_SITE_KEY || "",
   cloudinary: { cloudName: e.VITE_CLOUDINARY_CLOUD_NAME, uploadPreset: e.VITE_CLOUDINARY_UPLOAD_PRESET },
 };
 

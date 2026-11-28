@@ -53,3 +53,27 @@ export function movieOfTheDay(movies, today = new Date()) {
   if (!movies.length) return null;
   return movies[(today.getFullYear() * 372 + today.getMonth() * 31 + today.getDate()) % movies.length];
 }
+
+/**
+ * "Since you liked X" rows. Seeds are movies the visitor rated 4-5 stars (best first), then their favourites.
+ * Each row holds movies similar to the seed that they have not watched or queued, never repeated across rows.
+ */
+export function becauseYouLiked(movies, user, { rows = 2, per = 10 } = {}) {
+  const known = new Set([...user.watched, ...user.watchlist]);
+  const byId = new Map(movies.map((m) => [m.id, m]));
+  const rated = Object.entries(user.reviews || {})
+    .filter(([, r]) => r.rating >= 4)
+    .sort((a, b) => b[1].rating - a[1].rating)
+    .map(([id]) => id);
+  const seeds = [...new Set([...rated, ...user.favs])].map((id) => byId.get(id)).filter(Boolean);
+  const used = new Set();
+  const out = [];
+  for (const seed of seeds) {
+    const list = similarTo(seed, movies, per * 3).filter((m) => !known.has(m.id) && !used.has(m.id)).slice(0, per);
+    if (!list.length) continue;
+    list.forEach((m) => used.add(m.id));
+    out.push({ seed, movies: list });
+    if (out.length >= rows) break;
+  }
+  return out;
+}

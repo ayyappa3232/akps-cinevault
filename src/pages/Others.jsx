@@ -3,6 +3,9 @@ import { useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Link } from "react-router-dom";
 import { Grid } from "../components/MovieCard";
+import { reminderLine } from "../components/RemindersStrip";
+import { useListToggle } from "../hooks/useListToggle";
+import { useMovieDialog } from "../hooks/useMovieDialog";
 import Rail from "../components/Rail";
 import { PLATFORMS } from "../config/constants";
 import { selectMovies } from "../store/selectors";
@@ -43,6 +46,36 @@ export function Collections() {
   );
 }
 
+/** All of the visitor's reminders, soonest first, with how far away each release is. */
+export function Reminders() {
+  const movies = useSelector(selectMovies);
+  const ids = useSelector((s) => s.user.reminders);
+  const toggle = useListToggle();
+  const { open } = useMovieDialog();
+  const rows = ids.map((id) => movies.find((m) => m.id === id)).filter(Boolean)
+    .map((movie) => ({ movie, ...reminderLine(movie) }))
+    .sort((a, b) => (a.movie.releaseDate || "9999").localeCompare(b.movie.releaseDate || "9999"));
+  return (
+    <>
+      <h1>Reminders</h1>
+      <p className="mut">Movies you asked to be reminded about. The app shows them on the Home page when the release is near, and you can add the date to your calendar from the movie’s details.</p>
+      {rows.length ? (
+        <div className="mlist">
+          {rows.map(({ movie, text }) => (
+            <div className="mrow" key={movie.id}>
+              <div className="mi"><b>{movie.title}</b><small>{movie.releaseDate ? `${movie.releaseDate} · ` : ""}{text}</small></div>
+              <div className="ma">
+                <button className="btn" onClick={() => open(movie.id)}>View</button>
+                <button className="btn danger" onClick={() => toggle("reminders", movie.id)}>Remove</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : <div className="empty">No reminders yet. Open an upcoming movie and tap 🔔 Remind me.</div>}
+    </>
+  );
+}
+
 export function Stats() {
   const movies = useSelector(selectMovies);
   const user = useSelector((s) => s.user);
@@ -79,7 +112,7 @@ export function Settings() {
   const account = useSelector((s) => s.auth.user);
   const file = useRef(null);
   const exportBackup = () => {
-    const blob = new Blob([JSON.stringify({ app: "cinevault", v: 2, date: new Date().toISOString(), data: { watchlist: user.watchlist, watched: user.watched, favs: user.favs, history: user.history } }, null, 2)], { type: "application/json" });
+    const blob = new Blob([JSON.stringify({ app: "cinevault", v: 2, date: new Date().toISOString(), data: { watchlist: user.watchlist, watched: user.watched, favs: user.favs, reminders: user.reminders, history: user.history } }, null, 2)], { type: "application/json" });
     const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: "cinevault-backup.json" });
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);

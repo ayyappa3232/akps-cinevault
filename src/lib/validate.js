@@ -24,6 +24,7 @@ export function validateMovie(movie) {
   (movie.ott || []).forEach((o) => {
     if (!PLATFORMS[o.p]) bad(`unknown OTT "${o.p}"`);
     if (o.s && !OTT_STATUSES.includes(o.s)) bad(`invalid OTT status "${o.s}"`);
+    if (o.checked && !/^\d{4}-\d{2}-\d{2}$/.test(o.checked)) bad(`OTT "checked" date for ${o.p} must look like 2026-11-24`);
   });
   if (movie.section === "streaming" && !movie.ott?.length) bad("streaming movies need at least one OTT entry");
 

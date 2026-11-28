@@ -17,7 +17,7 @@ const NAV = [
   ["/", "Home", "⌂"], ["/all", "All Movies", "▦"], ["/streaming", "Streaming Now", "◉"], ["/upcoming", "Upcoming", "◐"],
   ["/trending", "Trending", "↗"], ["/must-watch", "Must Watch", "★"], ["/hidden-gems", "Hidden Gems", "◆"],
   ["/ott", "OTT Explorer", "▶"], ["/collections", "Collections", "❏"], ["/watchlist", "Watchlist", "＋"],
-  ["/watched", "Watched", "✓"], ["/favourites", "Favourites", "♥"], ["/recent", "Recently Viewed", "◷"],
+  ["/watched", "Watched", "✓"], ["/favourites", "Favourites", "♥"], ["/reminders", "Reminders", "◈"], ["/recent", "Recently Viewed", "◷"],
   ["/stats", "Statistics", "▮"], ["/settings", "Settings", "⚙"],
 ];
 const TABS = [["/", "Home", "⌂"], ["/all", "Movies", "▦"], ["/streaming", "Streaming", "◉"], ["/watchlist", "Watchlist", "＋"]];

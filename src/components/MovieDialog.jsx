@@ -1,15 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { CHILD_LEVEL_INFO, ERA_LABELS, PLATFORMS, STATUS_LABELS } from "../config/constants";
+import { CHILD_LEVEL_INFO, ERA_LABELS, NAME_MAX, NAME_MIN, PLATFORMS, REVIEW_MAX_CHARS, STATUS_LABELS } from "../config/constants";
+import { env } from "../config/env";
+import { buildIcs } from "../lib/calendar";
+import { ottFreshness } from "../lib/ott";
 import { similarTo } from "../lib/reco";
 import { useCommunityRating } from "../hooks/useCommunityRating";
 import { useListToggle } from "../hooks/useListToggle";
 import { useMovieDialog } from "../hooks/useMovieDialog";
 import { selectMovies } from "../store/selectors";
+import { refreshUser, resendVerification } from "../store/authSlice";
 import { openAuth, showToast, toggleCompare } from "../store/uiSlice";
 import { pushHistory, saveReview } from "../store/userSlice";
 import Poster from "./Poster";
 import Rail from "./Rail";
+import ReviewsSection from "./ReviewsSection";
 import Select from "./Select";
 
 /** Accepts a bare 11-character id or any YouTube URL; returns the id (or ""). */
@@ -35,13 +40,22 @@ function OttButton({ movie, option }) {
   const app = option.app || (platform.app || "").replace("{q}", q);
   const status = option.s || "unverified";
   const tone = status === "verified" ? "ok" : status === "unavailable" ? "no" : "warn";
+  const { state } = ottFreshness(option);
+  const date = option.checked ? new Date(option.checked + "T00:00:00Z").toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "";
   return (
     <span className="ottb">
       <button className="btn" disabled={status === "unavailable" || !web} onClick={() => openOtt(app, web)}>{option.p} ↗</button>
-      <span className={`badge ${tone}`}>{status}</span>
+      <span className="ottmeta">
+        <span className={`badge ${tone}`}>{status}</span>
+        {date && <small className={state === "stale" ? "err" : "mut"}>checked {date}{state === "stale" ? " · may be out of date" : ""}</small>}
+      </span>
     </span>
   );
 }
+
+/** "ayyappa.p@gmail.com" -> "Ayyappa P" (a starting point; the visitor can edit it). Never the full email. */
+const suggestName = (email) =>
+  String(email || "").split("@")[0].replace(/[._-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()).slice(0, NAME_MAX);
 
 const Chips = ({ items }) => <ul className="chiplist">{items.map((i) => <li key={i}>{i}</li>)}</ul>;
 
@@ -64,7 +78,11 @@ export default function MovieDialog({ id }) {
   const [playing, setPlaying] = useState(false);
   const [rating, setRating] = useState("");
   const [notes, setNotes] = useState("");
+  const [publish, setPublish] = useState(true);
+  const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
+  const [reviewsTick, setReviewsTick] = useState(0);
+  const isAdmin = !!account && !!env.adminUid && account.uid === env.adminUid;
 
   useEffect(() => {
     const dialog = ref.current;
@@ -74,6 +92,8 @@ export default function MovieDialog({ id }) {
     setPlaying(false);
     setRating(String(user.reviews[id]?.rating || ""));
     setNotes(user.reviews[id]?.review || "");
+    setPublish(user.reviews[id] ? !!user.reviews[id].public : true);
+    setName(user.displayName || suggestName(account?.email));
     if (movie) dispatch(pushHistory(id));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, !!movie]);
@@ -99,17 +119,44 @@ export default function MovieDialog({ id }) {
     }
   }
 
+  function addToCalendar() {
+    const ics = buildIcs(movie);
+    if (!ics) return;
+    const link = Object.assign(document.createElement("a"), {
+      href: URL.createObjectURL(new Blob([ics], { type: "text/calendar" })),
+      download: `${movie.id}-release.ics`,
+    });
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    dispatch(showToast("Calendar file downloaded. Open it to add the release date (with a reminder the day before)."));
+  }
+
   async function saveMyReview() {
+    const text = notes.trim();
+    const willPublish = publish && text.length > 0 && Number(rating) > 0;
+    if (willPublish && (name.trim().length < NAME_MIN || name.trim().length > NAME_MAX)) {
+      return dispatch(showToast(`Display name must be ${NAME_MIN}-${NAME_MAX} characters.`));
+    }
     setSaving(true);
     try {
-      await dispatch(saveReview({ id, rating: Number(rating) || 0, review: notes })).unwrap();
+      await dispatch(saveReview({ id, rating: Number(rating) || 0, review: notes, publish: willPublish, name: name.trim() })).unwrap();
       community.refresh();
-      dispatch(showToast(rating ? "Saved to your account" : "Your rating was removed"));
-    } catch {
-      dispatch(showToast("Could not save. Check your connection and try again."));
+      setReviewsTick((t) => t + 1);
+      dispatch(showToast(!rating ? "Your rating was removed" : willPublish ? "Saved and published" : "Saved to your account"));
+    } catch (error) {
+      dispatch(showToast(/permission/i.test(error.message || "") ? "Not allowed. Is your email verified?" : "Could not save. Check your connection and try again."));
     } finally {
       setSaving(false);
     }
+  }
+
+  async function checkVerified() {
+    const result = await dispatch(refreshUser());
+    dispatch(showToast(refreshUser.fulfilled.match(result) && result.payload?.emailVerified ? "Email verified. You can rate now." : "Not verified yet. Open the link in the email first."));
+  }
+  async function resend() {
+    const result = await dispatch(resendVerification());
+    dispatch(showToast(resendVerification.fulfilled.match(result) ? "Verification email sent. Check your inbox and spam." : "Could not send the email. Try again shortly."));
   }
 
   return (
@@ -126,6 +173,8 @@ export default function MovieDialog({ id }) {
                 {listButton("watchlist", "＋ Watchlist")}
                 {listButton("watched", "✓ Watched")}
                 {listButton("favs", "♥ Favourite")}
+                {movie.section === "upcoming" && listButton("reminders", user.reminders.includes(id) ? "🔔 Reminder on" : "🔔 Remind me")}
+                {movie.section === "upcoming" && /^\d{4}-\d{2}-\d{2}$/.test(movie.releaseDate) && <button className="btn" onClick={addToCalendar}>📅 Add to calendar</button>}
                 <button className={`btn ${compare.includes(id) ? "on" : ""}`} onClick={() => dispatch(toggleCompare(id))}>⇄ Compare</button>
                 <button className="btn" onClick={share}>↗ Share</button>
               </div>
@@ -213,22 +262,42 @@ export default function MovieDialog({ id }) {
                     ? <><b>★ {community.average.toFixed(1)}</b> / 5 from {community.count} viewer{community.count === 1 ? "" : "s"}</>
                     : "No viewer ratings yet. Be the first."}
                 </p>
-                {account ? (
+                {!account ? (
+                  <div className="lockbox">
+                    <b>Sign in to rate this movie</b>
+                    <p>Ratings and reviews are saved to your account (not this device), and everyone’s ratings are averaged above.</p>
+                    <button className="btn pri" onClick={() => askToSignIn("Sign in to rate and review movies.")}>Sign in or create an account</button>
+                  </div>
+                ) : !account.emailVerified ? (
+                  <div className="lockbox">
+                    <b>Verify your email to rate and review</b>
+                    <p>We sent a link to <b>{account.email}</b>. Open it, then tap the button. (This keeps fake accounts from skewing ratings.)</p>
+                    <div className="row">
+                      <button className="btn pri" onClick={checkVerified}>I’ve verified my email</button>
+                      <button className="btn" onClick={resend}>Resend email</button>
+                    </div>
+                  </div>
+                ) : (
                   <div className="f">
                     <label>Your rating
                       <Select label="Your rating" value={rating} onChange={setRating}
                         options={[{ value: "", label: "No rating" }, ...[1, 2, 3, 4, 5].map((n) => ({ value: String(n), label: `${"★".repeat(n)}  ${n} / 5` }))]} />
                     </label>
-                    <label>Your private note<textarea rows={3} maxLength={1000} value={notes} placeholder="What stayed with you? (only you can see this)" onChange={(e) => setNotes(e.target.value)} /></label>
+                    <label>Your review (optional)
+                      <textarea rows={3} maxLength={REVIEW_MAX_CHARS} value={notes} placeholder="What stayed with you? Keep it spoiler-free." onChange={(e) => setNotes(e.target.value)} />
+                      <small className="mut">{notes.length}/{REVIEW_MAX_CHARS}</small>
+                    </label>
+                    {notes.trim() && Number(rating) > 0 && (
+                      <>
+                        <label className="check"><input type="checkbox" checked={publish} onChange={(e) => setPublish(e.target.checked)} /> Publish my review publicly with my display name</label>
+                        {publish && <label>Display name shown with your review<input value={name} maxLength={NAME_MAX} onChange={(e) => setName(e.target.value)} /></label>}
+                        {!publish && <small className="mut">Not published: only you can see this note.</small>}
+                      </>
+                    )}
                     <button className="btn pri" disabled={saving} onClick={saveMyReview}>{saving ? "Saving…" : user.reviews[id] ? "Update my rating" : "Save my rating"}</button>
                   </div>
-                ) : (
-                  <div className="lockbox">
-                    <b>Sign in to rate this movie</b>
-                    <p>Ratings and notes are saved to your account (they are not stored on this device), and everyone’s ratings are averaged above.</p>
-                    <button className="btn pri" onClick={() => askToSignIn("Sign in to rate and review movies.")}>Sign in or create an account</button>
-                  </div>
                 )}
+                <ReviewsSection movieId={id} isAdmin={isAdmin} refreshKey={reviewsTick} />
               </section>
               <Rail title="Similar movies" movies={similarTo(movie, movies)} />
             </div>

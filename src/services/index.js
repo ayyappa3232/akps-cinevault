@@ -3,8 +3,9 @@
  * so Firebase code is only downloaded when needed and demo mode never touches Firebase.
  *
  *   catalogue : loadCatalogue({force}) · writeShards(changes)                 (writes: admin only, by rules)
- *   auth      : login · register · loginGoogle · resetPassword · logout · onAuth
- *   visitor   : loadUserData(uid) · saveUserLists(uid, lists) · loadRating(movieId) · saveRating(uid, movieId, rating, review)
+ *   auth      : login · register · loginGoogle · resetPassword · resendVerification · refreshUser · logout · onAuth
+ *   visitor   : loadUserData(uid) · saveUserLists(uid, lists) · loadRating(movieId) · saveRating(uid, movieId, rating, review, {publish, name})
+ *   reviews   : loadReviews(movieId, {after, pageSize}) · deleteReview(movieId, uid)
  */
 import { env } from "../config/env";
 
@@ -18,6 +19,8 @@ export const service = {
   register: call("register"),
   loginGoogle: call("loginGoogle"),
   resetPassword: call("resetPassword"),
+  resendVerification: call("resendVerification"),
+  refreshUser: call("refreshUser"),
   logout: call("logout"),
   /** Resolves to an unsubscribe function. */
   onAuth: call("onAuth"),
@@ -25,4 +28,6 @@ export const service = {
   saveUserLists: call("saveUserLists"),
   loadRating: call("loadRating"),
   saveRating: call("saveRating"),
+  loadReviews: call("loadReviews"),
+  deleteReview: call("deleteReview"),
 };

@@ -10,11 +10,13 @@ export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 export const POSTER_TX = "f_auto,q_auto,w_400";
 export const BACKDROP_TX = "f_auto,q_auto,w_1280";
 
-/** Upload one image file; resolves to its https URL. */
+/** Upload one image file, or copy an https image URL (Cloudinary fetches it); resolves to the new https URL. */
 export async function uploadImage(file) {
   if (!cloudinaryReady()) throw new Error("Cloudinary is not configured (see .env.example).");
-  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error("Use a JPG, PNG or WebP image.");
-  if (file.size > MAX_UPLOAD_BYTES) throw new Error("Image is larger than 5 MB.");
+  if (typeof file !== "string") {
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error("Use a JPG, PNG or WebP image.");
+    if (file.size > MAX_UPLOAD_BYTES) throw new Error("Image is larger than 5 MB.");
+  } else if (!/^https:\/\//.test(file)) throw new Error("Only https image URLs can be copied.");
   const form = new FormData();
   form.append("file", file);
   form.append("upload_preset", env.cloudinary.uploadPreset);
