@@ -70,3 +70,16 @@ export function staleOttEntries(movies, today = new Date()) {
   }
   return rows.sort((a, b) => (b.ageDays ?? Infinity) - (a.ageDays ?? Infinity));
 }
+
+/** Key identifying one OTT entry in lists/selections: "<movieId>|<platform>". */
+export const ottKey = (movie, option) => `${movie.id}|${option.p}`;
+
+/** Returns a new movie list where the chosen OTT entries have `checked` set to `date`. Pure. */
+export function markChecked(movies, keys, date) {
+  const wanted = new Set(keys);
+  return movies.map((movie) =>
+    (movie.ott || []).some((o) => wanted.has(ottKey(movie, o)))
+      ? { ...movie, ott: movie.ott.map((o) => (wanted.has(ottKey(movie, o)) ? { ...o, checked: date } : o)) }
+      : movie,
+  );
+}

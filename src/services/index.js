@@ -13,6 +13,8 @@ const impl = () => (env.demo ? import("./demoService") : import("./firebaseServi
 const call = (name) => async (...args) => (await impl())[name](...args);
 
 export const service = {
+  /** Start downloading the backend code early (in parallel with the first render). */
+  warm: () => { impl(); },
   loadCatalogue: call("loadCatalogue"),
   writeShards: call("writeShards"),
   login: call("login"),

@@ -6,12 +6,36 @@
     <title>CineVault – Only the movies worth watching</title>
     <meta name="description" content="A curated collection of movies worth watching, with where to stream them in India." />
     <meta name="theme-color" content="#0a0a0b" />
+    <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin />
+    <link rel="preconnect" href="https://res.cloudinary.com" crossorigin />
     <link rel="manifest" href="/manifest.json" />
+    <style>
+      /* Shown instantly, before any JavaScript has loaded; React replaces it when it starts. */
+      html, body { margin: 0; background: #0a0a0b; }
+      #splash { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 22px; color: #efeae0; font: 500 20px Georgia, "Times New Roman", serif; letter-spacing: 0.32em; }
+      #splash b { color: #d4af37; font-weight: 600; }
+      #splash svg { animation: cv-spin 2.2s linear infinite; }
+      #splash .bar { width: 140px; height: 3px; overflow: hidden; background: #1b1b1f; border-radius: 99px; }
+      #splash .bar i { display: block; width: 40%; height: 100%; background: #d4af37; border-radius: 99px; animation: cv-slide 1.1s ease-in-out infinite; }
+      @keyframes cv-spin { to { transform: rotate(360deg); } }
+      @keyframes cv-slide { from { transform: translateX(-100%); } to { transform: translateX(350%); } }
+      @media (prefers-reduced-motion: reduce) { #splash svg, #splash .bar i { animation: none; } }
+    </style>
     <link rel="icon" href="/icons/icon-192.png" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div id="splash" role="status" aria-label="Loading CineVault">
+        <svg width="64" height="64" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <circle cx="32" cy="32" r="28" stroke="#d4af37" stroke-width="3" />
+          <circle cx="32" cy="32" r="4" fill="#d4af37" />
+          <circle cx="32" cy="15" r="6" fill="#d4af37" /><circle cx="48" cy="27" r="6" fill="#d4af37" /><circle cx="42" cy="46" r="6" fill="#d4af37" /><circle cx="22" cy="46" r="6" fill="#d4af37" /><circle cx="16" cy="27" r="6" fill="#d4af37" />
+        </svg>
+        <span>CINE<b>VAULT</b></span>
+        <div class="bar"><i></i></div>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

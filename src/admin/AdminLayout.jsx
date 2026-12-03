@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
+import { AdminSkeleton } from "../components/Skeleton";
 import Toast from "../components/Toast";
 import { env } from "../config/env";
 import { logout } from "../store/authSlice";
@@ -12,7 +13,7 @@ export default function AdminLayout() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const email = useSelector((s) => s.auth.user?.email);
-  const { status, error } = useSelector((s) => s.catalogue);
+  const { status, error, fresh } = useSelector((s) => s.catalogue);
 
   // Always start from the server copy so edits never overwrite newer data from another device.
   useEffect(() => { dispatch(fetchCatalogue({ force: true })); }, [dispatch]);
@@ -35,7 +36,7 @@ export default function AdminLayout() {
         {status === "error" ? (
           <div className="panel"><h2>Could not load the catalogue</h2><p>{error}</p>
             <button className="btn pri" onClick={() => dispatch(fetchCatalogue({ force: true }))}>Try again</button></div>
-        ) : status !== "ready" ? <div className="empty">Loading…</div> : <Outlet />}
+        ) : status !== "ready" || !fresh ? <AdminSkeleton /> : <Outlet />} {/* wait for the server copy: never edit a stale cache */}
       </div>
       <Toast />
     </div>

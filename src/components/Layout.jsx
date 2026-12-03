@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-import { fetchCatalogue } from "../store/catalogueSlice";
+import { fetchCatalogue, hydrateFromCache } from "../store/catalogueSlice";
+import { readCatalogueCache } from "../lib/catalogueCache";
+import { PageSkeleton } from "./Skeleton";
 import { setUser } from "../store/authSlice";
 import { service } from "../services";
 import AccountButton from "./AccountButton";
@@ -65,7 +67,13 @@ function Shell() {
   const search = useRef(null);
   const online = useOnline();
 
-  useEffect(() => { if (status === "idle") dispatch(fetchCatalogue()); }, [status, dispatch]);
+  // Returning visitors see their cached movies instantly; the fetch then checks (in the background) for changes.
+  useEffect(() => {
+    if (status !== "idle") return;
+    const cached = readCatalogueCache();
+    if (cached) dispatch(hydrateFromCache(cached));
+    dispatch(fetchCatalogue());
+  }, [status, dispatch]);
   useEffect(() => { setDrawer(false); window.scrollTo(0, 0); }, [pathname]);
 
   // Follow the sign-in state (visitor or admin). The auth code loads after the first paint.
@@ -94,6 +102,7 @@ function Shell() {
 
   return (
     <>
+      {status === "loading" && <div className="loadbar" aria-hidden="true" />}
       <header className="top">
         <button id="menuBtn" aria-label="Menu" aria-expanded={drawer} onClick={() => setDrawer(!drawer)}>☰</button>
         <Link to="/" className="brand">CINE<b>VAULT</b></Link>
@@ -125,7 +134,7 @@ function Shell() {
         ) : status === "ready" ? (
           <Outlet />
         ) : (
-          <div className="empty">Loading movies…</div>
+          <PageSkeleton />
         )}
       </main>
       {openId && status === "ready" && <MovieDialog id={openId} />}

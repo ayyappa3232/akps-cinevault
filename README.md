@@ -82,6 +82,21 @@ has since moved to *Streaming now* / *Past* ("Now streaming on Netflix"). The **
 **Limit:** without a server the app cannot push a notification while it is closed. True push/email reminders need a backend
 (Cloud Functions needs the paid Blaze plan, or a free third-party scheduler). Keep release dates up to date so reminders stay accurate.
 
+## Admin dashboard
+Open the admin panel to see: **KPI cards** (movies with a section bar, languages, *needs attention*, storage), **Movies by language**,
+a **section donut** and category bars, **Recently added** (click to edit), and a **Needs attention** area with data-health problems
+and the **OTT listings to re-check**. In that list, tick the entries you have confirmed are still correct (or *Select all*) and press
+**Mark N as checked today** to stamp today's date in one save. Only do this for listings you actually verified.
+The **Storage** section shows how full each Firestore document is (1 MiB limit).
+
+## Loading speed
+- Before any JavaScript arrives, the page shows a branded splash (it is part of `index.html`).
+- While movies load, every page shows a **skeleton** shaped like the real page (hero, genre chips, poster rows, or a grid) and a thin gold progress bar.
+- **Returning visitors see movies instantly**: the browser keeps the last catalogue (`localStorage`), the app shows it immediately and checks
+  the version number in the background, then swaps in new data only if something changed. If the network is down, the cached movies stay.
+- The admin panel never edits from the cache: it waits for the live copy first (so you cannot overwrite newer data).
+- Firebase code starts downloading in parallel with the first render, and the browser pre-connects to Firestore and Cloudinary.
+
 ## "Last checked" dates on streaming info
 Each OTT entry can carry `"checked": "2026-11-24"`. The admin form has a date field and a **Today** button per platform (choosing
 *verified* stamps today automatically). On posters and in the movie dialog:

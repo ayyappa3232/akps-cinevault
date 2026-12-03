@@ -18,9 +18,9 @@ import {
   serverTimestamp, setDoc, startAfter, writeBatch,
 } from "firebase/firestore";
 import { env } from "../config/env";
+import { clearCache, flattenShards, readCacheRaw, writeCache } from "../lib/catalogueCache";
 import { ratingDelta } from "../lib/userSync";
 
-const CACHE_KEY = "cv_catalogue_cache";
 let app;
 
 /** Initialise Firebase once. When a site key is configured, App Check proves requests come from this site. */
@@ -40,23 +40,6 @@ const db = () => getFirestore(getApp());
 let authApi;
 const auth = () => (authApi ??= import("firebase/auth").then((mod) => ({ mod, auth: mod.getAuth(getApp()) })));
 
-const readCache = () => {
-  try {
-    return JSON.parse(localStorage.getItem(CACHE_KEY));
-  } catch {
-    return null;
-  }
-};
-const writeCache = (value) => {
-  try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify(value));
-  } catch {
-    /* storage full or blocked: the site still works without the cache */
-  }
-};
-const flatten = (shards) =>
-  Object.values(shards).flatMap((shard) => (shard.movies || []).map((movie) => ({ ...movie, section: shard.section })));
-
 /* ------------------------------ catalogue ------------------------------ */
 
 /** Returns { version, movies }. `force` skips the browser cache (the admin always forces). */
@@ -64,13 +47,13 @@ export async function loadCatalogue({ force = false } = {}) {
   const meta = await getDoc(doc(db(), "meta", "catalogue"));
   if (!meta.exists()) return { version: 0, movies: [] }; // nothing published yet
   const version = meta.data().version || 0;
-  const cached = readCache();
-  if (!force && cached && cached.version === version) return { version, movies: flatten(cached.shards) };
+  const cached = readCacheRaw();
+  if (!force && cached && cached.version === version) return { version, movies: flattenShards(cached.shards) };
   const snapshot = await getDocs(collection(db(), "catalogue"));
   const shards = {};
   snapshot.forEach((d) => (shards[d.id] = d.data()));
-  writeCache({ version, shards });
-  return { version, movies: flatten(shards) };
+  writeCache(version, shards);
+  return { version, movies: flattenShards(shards) };
 }
 
 /** Admin only (rules). One atomic batch: write/delete the changed shards and bump the version. */
@@ -84,7 +67,7 @@ export async function writeShards(changes) {
   }
   batch.set(doc(db(), "meta", "catalogue"), { version: increment(1), updatedAt: serverTimestamp() }, { merge: true });
   await batch.commit();
-  localStorage.removeItem(CACHE_KEY);
+  clearCache();
 }
 
 /* --------------------------------- auth -------------------------------- */
